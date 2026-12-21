@@ -43,10 +43,18 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
   return (
     <main id="main-content">
       <section
-        className="border-b-2 border-ink py-12 md:py-16"
+        className="category-header relative overflow-hidden border-b-2 border-ink py-12 md:py-16"
         style={{ backgroundColor: category.tint }}
       >
-        <div className="wrap">
+        <div className="category-header-bg" aria-hidden="true" />
+        <div
+          className="category-header-scrim"
+          style={{
+            background: `linear-gradient(105deg, ${category.tint}f5 0%, ${category.tint}d9 52%, ${category.tint}88 100%)`,
+          }}
+          aria-hidden="true"
+        />
+        <div className="wrap relative z-10">
           <nav
             aria-label="Breadcrumb"
             className="flex items-center gap-2 font-mono text-[0.68rem] font-bold uppercase tracking-[0.1em] text-ink/55"

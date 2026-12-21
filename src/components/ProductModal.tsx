@@ -16,7 +16,7 @@ import {
 import type { Product } from "@/lib/products";
 import { formatINR, getCategory } from "@/lib/products";
 import { getMaxQuantity } from "@/lib/cart";
-import { ProductArt } from "./ProductArt";
+import ProductImage from "./ProductImage";
 
 interface ProductModalProps {
   product: Product;
@@ -96,7 +96,12 @@ export default function ProductModal({
           >
             {category.name}
           </Link>
-          <ProductArt kind={product.art} className="product-modal-svg" />
+          <ProductImage
+            product={product}
+            priority
+            className="product-modal-img"
+            fallbackClassName="product-modal-svg"
+          />
           <span className="absolute bottom-5 left-5 z-10 rounded-full border-2 border-ink bg-cream px-3.5 py-1.5 font-mono text-[0.66rem] font-bold uppercase tracking-[0.1em]">
             Ages {product.ageRange}
           </span>

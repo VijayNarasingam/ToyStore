@@ -16,6 +16,7 @@ import {
   type PaymentMethod,
 } from "@/lib/checkout";
 import { useStore } from "./StoreProvider";
+import ProductImage from "./ProductImage";
 
 interface OrderItem {
   name: string;
@@ -248,18 +249,23 @@ export default function CheckoutClient() {
     `field-input ${errors[field] ? "has-error" : ""}`;
 
   return (
-    <main id="main-content" className="bg-paper py-12 md:py-16">
-      <div className="wrap">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="eyebrow text-coral">Almost playtime</p>
-            <h1 className="section-title mt-3">Checkout</h1>
+    <main id="main-content" className="bg-paper pb-16">
+      <section className="subpage-header border-b-2 border-ink py-10 md:py-14">
+        <div className="wrap relative z-10">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="eyebrow text-coral">Almost playtime</p>
+              <h1 className="section-title mt-3">Checkout</h1>
+            </div>
+            <p className="max-w-sm text-sm leading-relaxed text-ink/70 sm:text-right">
+              Enter your delivery details and pick how you want to pay on
+              delivery. This is a demo store.
+            </p>
           </div>
-          <p className="max-w-sm text-sm leading-relaxed text-ink/65 sm:text-right">
-            Enter your delivery details and pick how you want to pay on
-            delivery. This is a demo store.
-          </p>
         </div>
+      </section>
+
+      <div className="wrap pt-10 md:pt-12">
 
         <form
           className="mt-10 grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-start"
@@ -485,7 +491,19 @@ export default function CheckoutClient() {
 
             <ul className="mt-4 divide-y-2 divide-dashed divide-ink/15">
               {lines.map(({ product, quantity }) => (
-                <li key={product.id} className="flex gap-3 py-3">
+                <li key={product.id} className="flex items-center gap-3 py-3">
+                  <div
+                    className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border-2 border-ink"
+                    style={{ backgroundColor: product.tint }}
+                    aria-hidden="true"
+                  >
+                    <ProductImage
+                      product={product}
+                      alt=""
+                      className="h-full w-full object-cover"
+                      fallbackClassName="h-auto w-[84%]"
+                    />
+                  </div>
                   <div className="min-w-0 flex-1">
                     <p className="font-display text-[1.02rem] font-bold leading-tight tracking-[-0.02em]">
                       {product.name}

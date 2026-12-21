@@ -10,10 +10,10 @@ export const metadata: Metadata = {
 
 export default function CategoriesPage() {
   return (
-    <main id="main-content" className="bg-paper pb-12">
-      <section className="py-14 md:py-20">
-        <div className="wrap">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 font-mono text-[0.68rem] font-bold uppercase tracking-[0.1em] text-ink/50">
+    <main id="main-content" className="bg-paper pb-16">
+      <section className="subpage-header border-b-2 border-ink py-12 md:py-16">
+        <div className="wrap relative z-10">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 font-mono text-[0.68rem] font-bold uppercase tracking-[0.1em] text-ink/55">
             <Link href="/" className="transition-colors hover:text-cobalt">
               Home
             </Link>
@@ -26,12 +26,18 @@ export default function CategoriesPage() {
               <p className="eyebrow text-coral">Find their thing</p>
               <h1 className="section-title mt-3">Pick a lane. Any lane.</h1>
             </div>
-            <p className="max-w-sm text-base leading-relaxed text-ink/65 md:pb-1 md:text-right">
+            <p className="max-w-sm text-base leading-relaxed text-ink/70 md:pb-1 md:text-right">
               From first blocks to full-blown kitchen-table tournaments. Six
               aisles, zero boring options.
             </p>
           </div>
+        </div>
+      </section>
 
+      <section className="section-shop relative overflow-hidden py-10 md:py-14">
+        <div className="shop-bg-layer" aria-hidden="true" />
+        <div className="shop-bg-scrim" aria-hidden="true" />
+        <div className="wrap relative z-10">
           <CategoryGrid />
         </div>
       </section>
