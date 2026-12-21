@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Eye, Heart, Plus, Star } from "lucide-react";
 import type { Product } from "@/lib/products";
 import { formatINR, getCategory } from "@/lib/products";
@@ -74,7 +75,13 @@ export default function ProductCard({
 
       <div className="flex flex-1 flex-col p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2 font-mono text-[0.64rem] font-bold uppercase tracking-[0.12em] text-ink/55">
-          <span>{category.name}</span>
+          <Link
+            href={`/categories/${category.id}`}
+            className="rounded-md transition-colors hover:text-cobalt"
+            aria-label={`View all ${category.name} toys`}
+          >
+            {category.name}
+          </Link>
           <span className="flex items-center gap-1">
             <span className="h-1 w-1 rounded-full bg-coral" aria-hidden="true" />
             {product.ageRange}
