@@ -85,7 +85,3 @@ src/
 - The store is called **ToyBox** in the interface. It is the demo store for the ToyStore project.
 - The checkout is a front-end demo only. It stores the order summary in local component state and clears the bag after confirmation.
 - No copyrighted toy brands, logos, or images are used.
-
-## Screenshots
-
-Screenshots can be added here later.
