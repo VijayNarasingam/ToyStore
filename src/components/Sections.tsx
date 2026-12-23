@@ -25,6 +25,7 @@ import {
 } from "@/lib/products";
 import { BrandMark } from "./Header";
 import ProductCard from "./ProductCard";
+import Reveal from "./Reveal";
 
 const CATEGORY_ICONS: Record<CategoryIcon, LucideIcon> = {
   flask: FlaskConical,
@@ -91,7 +92,7 @@ export function TrustBar() {
 
 export function CategoryGrid() {
   return (
-    <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {CATEGORIES.map((category) => {
         const Icon = CATEGORY_ICONS[category.icon];
         return (
@@ -153,45 +154,50 @@ export function FeaturedSection({
   return (
     <section
       id="featured"
-      className="section-cobalt relative overflow-hidden border-y-2 border-ink bg-cobalt py-20 text-cream md:py-28"
+      className="section-cobalt section-featured relative overflow-hidden border-y-2 border-ink bg-cobalt py-20 text-cream md:py-28"
     >
+      <div className="featured-bg-layer" aria-hidden="true" />
+      <div className="featured-bg-scrim" aria-hidden="true" />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full border-[28px] border-sun/25"
+        className="float-slow pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full border-[28px] border-sun/25"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-20 left-[7%] h-40 w-40 rotate-12 rounded-[36px] border-[10px] border-coral/50"
+        className="float-reverse pointer-events-none absolute -bottom-20 left-[7%] h-40 w-40 rotate-12 rounded-[36px] border-[10px] border-coral/50"
       />
 
       <div className="wrap relative z-10">
-        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <div className="max-w-2xl">
-            <p className="eyebrow text-sun">Fresh out of the box</p>
-            <h2 className="section-title mt-3 text-cream">
-              Small wonders. Big “wow”.
-            </h2>
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-cream/75 md:text-lg">
-              Four new favourites our team cannot stop playing with. Yes, we
-              tested them on company time.
-            </p>
+        <Reveal>
+          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <div className="max-w-2xl">
+              <p className="eyebrow text-sun">Fresh out of the box</p>
+              <h2 className="section-title mt-3 text-cream">
+                Small wonders. Big “wow”.
+              </h2>
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-cream/85 md:text-lg">
+                Four new favourites our team cannot stop playing with. Yes, we
+                tested them on company time.
+              </p>
+            </div>
+            <button type="button" className="btn btn-light self-start md:self-auto" onClick={onShopAll}>
+              See all {PRODUCTS.length} toys
+              <ArrowRight size={18} aria-hidden="true" />
+            </button>
           </div>
-          <button type="button" className="btn btn-light self-start md:self-auto" onClick={onShopAll}>
-            See all {PRODUCTS.length} toys
-            <ArrowRight size={18} aria-hidden="true" />
-          </button>
-        </div>
+        </Reveal>
 
         <div className="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-          {products.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              isSaved={wishlist.includes(product.id)}
-              onToggleSaved={onToggleSaved}
-              onOpen={onOpen}
-              onQuickAdd={onQuickAdd}
-            />
+          {products.map((product, index) => (
+            <Reveal key={product.id} delayMs={index * 65} className="h-full">
+              <ProductCard
+                product={product}
+                isSaved={wishlist.includes(product.id)}
+                onToggleSaved={onToggleSaved}
+                onOpen={onOpen}
+                onQuickAdd={onQuickAdd}
+              />
+            </Reveal>
           ))}
         </div>
       </div>
@@ -201,69 +207,73 @@ export function FeaturedSection({
 
 export function OffersSection({ onShopAll }: { onShopAll: () => void }) {
   return (
-    <section aria-labelledby="offers-title" className="bg-paper py-20 md:py-28">
+    <section aria-labelledby="offers-title" className="section-offers bg-paper py-20 md:py-28">
       <div className="wrap">
-        <div className="grid gap-5 lg:grid-cols-[1.3fr_0.7fr]">
-          <div className="offer-main">
-            <div className="relative z-10 max-w-[27rem]">
-              <p className="eyebrow text-ink/65">The bundle deal</p>
-              <h2 id="offers-title" className="section-title mt-4 text-[clamp(2.5rem,5.2vw,4.7rem)]">
-                Play more,
-                <br />
-                pay less.
-              </h2>
-              <p className="mt-5 max-w-md text-base font-medium leading-relaxed text-ink/80 md:text-lg">
-                Add ₹1,500 or more to your bag and 10% comes off your toys
-                automatically. No code, no fine print, no calculator.
-              </p>
-              <button type="button" className="btn btn-dark mt-7" onClick={onShopAll}>
-                Fill your bag
-                <ArrowRight size={18} aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="offer-stamp" aria-hidden="true">
-              <span>
-                10<span className="text-[0.55em]">%</span>
-              </span>
-              <small>off toys</small>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-5">
-            <div className="offer-side bg-sun">
-              <span className="offer-icon" aria-hidden="true">
-                <Truck size={23} strokeWidth={2.2} />
-              </span>
-              <div>
-                <p className="eyebrow text-ink/55">Always-on perk</p>
-                <h3 className="mt-2 font-display text-[1.65rem] font-extrabold leading-none tracking-[-0.04em]">
-                  Free delivery over ₹999
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-ink/70">
-                  Smaller bags pay a flat ₹79. Spend a little more and shipping
-                  is on us.
+        <Reveal>
+          <div className="grid gap-5 lg:grid-cols-[1.3fr_0.7fr]">
+            <div className="offer-main">
+              <div className="offer-bg-layer" aria-hidden="true" />
+              <div className="offer-bg-scrim" aria-hidden="true" />
+              <div className="relative z-10 max-w-[27rem]">
+                <p className="eyebrow text-ink/70">The bundle deal</p>
+                <h2 id="offers-title" className="section-title mt-4 text-[clamp(2.5rem,5.2vw,4.7rem)]">
+                  Play more,
+                  <br />
+                  pay less.
+                </h2>
+                <p className="mt-5 max-w-md text-base font-medium leading-relaxed text-ink/85 md:text-lg">
+                  Add ₹1,500 or more to your bag and 10% comes off your toys
+                  automatically. No code, no fine print, no calculator.
                 </p>
+                <button type="button" className="btn btn-dark mt-7" onClick={onShopAll}>
+                  Fill your bag
+                  <ArrowRight size={18} aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="offer-stamp float-slow" aria-hidden="true">
+                <span>
+                  10<span className="text-[0.55em]">%</span>
+                </span>
+                <small>off toys</small>
               </div>
             </div>
 
-            <div className="offer-side bg-mint">
-              <span className="offer-icon" aria-hidden="true">
-                <Gift size={23} strokeWidth={2.2} />
-              </span>
-              <div>
-                <p className="eyebrow text-ink/55">Birthday ready</p>
-                <h3 className="mt-2 font-display text-[1.65rem] font-extrabold leading-none tracking-[-0.04em]">
-                  Packed for giving
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-ink/70">
-                  Every order arrives gift-ready with a blank tag, so you can
-                  skip the wrapping desk.
-                </p>
+            <div className="flex flex-col gap-5">
+              <div className="offer-side offer-side-sun">
+                <span className="offer-icon" aria-hidden="true">
+                  <Truck size={23} strokeWidth={2.2} />
+                </span>
+                <div>
+                  <p className="eyebrow text-ink/60">Always-on perk</p>
+                  <h3 className="mt-2 font-display text-[1.65rem] font-extrabold leading-none tracking-[-0.04em]">
+                    Free delivery over ₹999
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-ink/75">
+                    Smaller bags pay a flat ₹79. Spend a little more and shipping
+                    is on us.
+                  </p>
+                </div>
+              </div>
+
+              <div className="offer-side offer-side-mint">
+                <span className="offer-icon" aria-hidden="true">
+                  <Gift size={23} strokeWidth={2.2} />
+                </span>
+                <div>
+                  <p className="eyebrow text-ink/60">Birthday ready</p>
+                  <h3 className="mt-2 font-display text-[1.65rem] font-extrabold leading-none tracking-[-0.04em]">
+                    Packed for giving
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-ink/75">
+                    Every order arrives gift-ready with a blank tag, so you can
+                    skip the wrapping desk.
+                  </p>
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -278,38 +288,44 @@ export function BestsellersSection({
   onShopAll,
 }: ProductCollectionProps & { onShopAll: () => void }) {
   return (
-    <section id="bestsellers" className="border-y-2 border-ink bg-cream py-20 md:py-28">
-      <div className="wrap grid gap-10 lg:grid-cols-[0.78fr_1.22fr] lg:gap-12">
-        <div className="lg:sticky lg:top-28 lg:self-start">
-          <p className="eyebrow text-coral">The popularity contest</p>
-          <h2 className="section-title mt-3 max-w-lg">
-            The ones they’ll beg for again.
-          </h2>
-          <p className="mt-5 max-w-md text-base leading-relaxed text-ink/65 md:text-lg">
-            A live look at what is flying off our shelves this week, ranked by
-            real ToyBox families.
-          </p>
-          <button type="button" className="btn btn-outline mt-7" onClick={onShopAll}>
-            Browse all {PRODUCTS.length} toys
-            <ArrowRight size={18} aria-hidden="true" />
-          </button>
-          <p className="mt-4 flex items-center gap-2 text-xs font-semibold text-ink/50">
-            <Star size={14} aria-hidden="true" fill="var(--sun)" stroke="var(--ink)" strokeWidth={1.6} />
-            Ratings from verified grown-ups.
-          </p>
-        </div>
+    <section
+      id="bestsellers"
+      className="section-bestsellers relative overflow-hidden border-y-2 border-ink bg-cream py-20 md:py-28"
+    >
+      <div className="wrap relative z-10 grid gap-10 lg:grid-cols-[0.78fr_1.22fr] lg:gap-12">
+        <Reveal className="lg:sticky lg:top-28 lg:self-start">
+          <div>
+            <p className="eyebrow text-coral">The popularity contest</p>
+            <h2 className="section-title mt-3 max-w-lg">
+              The ones they’ll beg for again.
+            </h2>
+            <p className="mt-5 max-w-md text-base leading-relaxed text-ink/65 md:text-lg">
+              A live look at what is flying off our shelves this week, ranked by
+              real ToyBox families.
+            </p>
+            <button type="button" className="btn btn-outline mt-7" onClick={onShopAll}>
+              Browse all {PRODUCTS.length} toys
+              <ArrowRight size={18} aria-hidden="true" />
+            </button>
+            <p className="mt-4 flex items-center gap-2 text-xs font-semibold text-ink/50">
+              <Star size={14} aria-hidden="true" fill="var(--sun)" stroke="var(--ink)" strokeWidth={1.6} />
+              Ratings from verified grown-ups.
+            </p>
+          </div>
+        </Reveal>
 
         <div className="grid gap-5 sm:grid-cols-2">
           {products.map((product, index) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              rank={index + 1}
-              isSaved={wishlist.includes(product.id)}
-              onToggleSaved={onToggleSaved}
-              onOpen={onOpen}
-              onQuickAdd={onQuickAdd}
-            />
+            <Reveal key={product.id} delayMs={index * 65} className="h-full">
+              <ProductCard
+                product={product}
+                rank={index + 1}
+                isSaved={wishlist.includes(product.id)}
+                onToggleSaved={onToggleSaved}
+                onOpen={onOpen}
+                onQuickAdd={onQuickAdd}
+              />
+            </Reveal>
           ))}
         </div>
       </div>
@@ -346,50 +362,59 @@ const TESTIMONIALS = [
 
 export function TestimonialsSection() {
   return (
-    <section id="promise" className="border-b-2 border-ink bg-mint py-20 md:py-28">
-      <div className="wrap">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="eyebrow text-ink/60">Tested by tiny critics</p>
-          <h2 className="section-title mt-3">The reviews are in.</h2>
-          <p className="mt-4 text-base leading-relaxed text-ink/70 md:text-lg">
-            We could tell you our toys are good. Better that you hear it from
-            the people who step on them at 7 a.m.
-          </p>
-        </div>
+    <section
+      id="promise"
+      className="section-testimonials relative overflow-hidden border-b-2 border-ink bg-mint py-20 md:py-28"
+    >
+      <div className="testimonials-bg-layer" aria-hidden="true" />
+      <div className="testimonials-bg-scrim" aria-hidden="true" />
+      <div className="wrap relative z-10">
+        <Reveal>
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="eyebrow text-ink/65">Tested by tiny critics</p>
+            <h2 className="section-title mt-3">The reviews are in.</h2>
+            <p className="mt-4 text-base leading-relaxed text-ink/75 md:text-lg">
+              We could tell you our toys are good. Better that you hear it from
+              the people who step on them at 7 a.m.
+            </p>
+          </div>
+        </Reveal>
 
         <div className="mt-12 grid gap-5 md:grid-cols-3">
-          {TESTIMONIALS.map((testimonial) => (
-            <figure key={testimonial.name} className="testimonial-card">
-              <div className="flex items-center gap-1" aria-label="5 out of 5 stars">
-                {[0, 1, 2, 3, 4].map((star) => (
-                  <Star
-                    key={star}
-                    size={17}
+          {TESTIMONIALS.map((testimonial, index) => (
+            <Reveal key={testimonial.name} delayMs={index * 75} className="h-full">
+              <figure className="testimonial-card h-full">
+                <div className="flex items-center gap-1" aria-label="5 out of 5 stars">
+                  {[0, 1, 2, 3, 4].map((star) => (
+                    <Star
+                      key={star}
+                      size={17}
+                      aria-hidden="true"
+                      fill="var(--sun)"
+                      stroke="var(--ink)"
+                      strokeWidth={1.8}
+                    />
+                  ))}
+                </div>
+                <blockquote className="mt-4 flex-1">
+                  <p className="font-display text-[1.32rem] font-semibold leading-[1.25] tracking-[-0.02em]">
+                    “{testimonial.quote}”
+                  </p>
+                </blockquote>
+                <figcaption className="mt-6 flex items-center gap-3 border-t-2 border-dashed border-ink/20 pt-4">
+                  <span
+                    className={`grid h-11 w-11 place-items-center rounded-full border-2 border-ink font-display text-sm font-extrabold ${testimonial.color}`}
                     aria-hidden="true"
-                    fill="var(--sun)"
-                    stroke="var(--ink)"
-                    strokeWidth={1.8}
-                  />
-                ))}
-              </div>
-              <blockquote className="mt-4 flex-1">
-                <p className="font-display text-[1.32rem] font-semibold leading-[1.25] tracking-[-0.02em]">
-                  “{testimonial.quote}”
-                </p>
-              </blockquote>
-              <figcaption className="mt-6 flex items-center gap-3 border-t-2 border-dashed border-ink/20 pt-4">
-                <span
-                  className={`grid h-11 w-11 place-items-center rounded-full border-2 border-ink font-display text-sm font-extrabold ${testimonial.color}`}
-                  aria-hidden="true"
-                >
-                  {testimonial.initials}
-                </span>
-                <span>
-                  <span className="block text-sm font-bold">{testimonial.name}</span>
-                  <span className="block text-xs text-ink/55">{testimonial.detail}</span>
-                </span>
-              </figcaption>
-            </figure>
+                  >
+                    {testimonial.initials}
+                  </span>
+                  <span>
+                    <span className="block text-sm font-bold">{testimonial.name}</span>
+                    <span className="block text-xs text-ink/55">{testimonial.detail}</span>
+                  </span>
+                </figcaption>
+              </figure>
+            </Reveal>
           ))}
         </div>
       </div>
@@ -406,8 +431,10 @@ const FOOTER_LINKS = [
 
 export function SiteFooter() {
   return (
-    <footer className="bg-ink text-paper">
-      <div className="wrap pb-8 pt-16 md:pt-20">
+    <footer className="site-footer relative overflow-hidden bg-ink text-paper">
+      <div className="footer-bg-layer" aria-hidden="true" />
+      <div className="footer-bg-scrim" aria-hidden="true" />
+      <div className="wrap relative z-10 pb-8 pt-16 md:pt-20">
         <div className="flex flex-col gap-8 border-b border-paper/15 pb-14 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="eyebrow text-sun">Go on, make their day</p>

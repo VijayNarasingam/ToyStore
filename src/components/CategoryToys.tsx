@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import type { Product } from "@/lib/products";
 import ProductCard from "./ProductCard";
+import Reveal from "./Reveal";
 import { useStore } from "./StoreProvider";
 
 interface CategoryToysProps {
@@ -18,8 +19,10 @@ export default function CategoryToys({
   const { wishlist, addProduct, toggleSaved, openProduct } = useStore();
 
   return (
-    <section className="bg-paper py-14 md:py-20">
-      <div className="wrap">
+    <section className="section-shop relative overflow-hidden bg-paper py-14 md:py-20">
+      <div className="shop-bg-layer" aria-hidden="true" />
+      <div className="shop-bg-scrim" aria-hidden="true" />
+      <div className="wrap relative z-10">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="eyebrow text-coral">Shop the aisle</p>
@@ -32,15 +35,16 @@ export default function CategoryToys({
         </div>
 
         <div className="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {products.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              isSaved={wishlist.includes(product.id)}
-              onToggleSaved={toggleSaved}
-              onOpen={openProduct}
-              onQuickAdd={(item) => addProduct(item, 1)}
-            />
+          {products.map((product, index) => (
+            <Reveal key={product.id} delayMs={index * 60} className="h-full">
+              <ProductCard
+                product={product}
+                isSaved={wishlist.includes(product.id)}
+                onToggleSaved={toggleSaved}
+                onOpen={openProduct}
+                onQuickAdd={(item) => addProduct(item, 1)}
+              />
+            </Reveal>
           ))}
         </div>
       </div>

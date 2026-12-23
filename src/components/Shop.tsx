@@ -6,6 +6,7 @@ import { ChevronDown, Heart, Search, SlidersHorizontal, X } from "lucide-react";
 import type { Product } from "@/lib/products";
 import { CATEGORIES, getCategory, getCategoryCount } from "@/lib/products";
 import ProductCard from "./ProductCard";
+import Reveal from "./Reveal";
 
 type SortOption = "featured" | "price-asc" | "price-desc" | "rating-desc";
 
@@ -92,18 +93,25 @@ export default function Shop({
   const emptyWishlist = savedOnly && wishlist.length === 0;
 
   return (
-    <section id="shop" className="bg-paper py-20 md:py-28">
-      <div className="wrap">
-        <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <div className="max-w-2xl">
-            <p className="eyebrow text-coral">The whole toy box</p>
-            <h2 className="section-title mt-3">Find their next favourite.</h2>
+    <section
+      id="shop"
+      className="section-shop relative overflow-hidden bg-paper py-20 md:py-28"
+    >
+      <div className="shop-bg-layer" aria-hidden="true" />
+      <div className="shop-bg-scrim" aria-hidden="true" />
+      <div className="wrap relative z-10">
+        <Reveal>
+          <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+            <div className="max-w-2xl">
+              <p className="eyebrow text-coral">The whole toy box</p>
+              <h2 className="section-title mt-3">Find their next favourite.</h2>
+            </div>
+            <p className="max-w-sm text-base leading-relaxed text-ink/70 md:pb-1 md:text-right">
+              Every toy is original, age-tagged and ready to ship. Search it, sort
+              it, or browse by aisle.
+            </p>
           </div>
-          <p className="max-w-sm text-base leading-relaxed text-ink/65 md:pb-1 md:text-right">
-            Every toy is original, age-tagged and ready to ship. Search it, sort
-            it, or browse by aisle.
-          </p>
-        </div>
+        </Reveal>
 
         <div className="mt-9 space-y-4">
           <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">

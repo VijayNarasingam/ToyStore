@@ -52,6 +52,7 @@ export interface Product {
   stock: number;
   badge?: string;
   art: ProductArtKind;
+  image: string;
   tint: string;
 }
 
@@ -120,6 +121,7 @@ export const PRODUCTS: readonly Product[] = [
     stock: 24,
     badge: "Bestseller",
     art: "blocks",
+    image: "/products/starlight-story-blocks.webp",
     tint: "#FFE7A3",
   },
   {
@@ -135,6 +137,7 @@ export const PRODUCTS: readonly Product[] = [
     stock: 14,
     badge: "STEM pick",
     art: "lab",
+    image: "/products/tiny-scientist-lab-kit.webp",
     tint: "#BFE9FF",
   },
   {
@@ -149,6 +152,7 @@ export const PRODUCTS: readonly Product[] = [
       "A pocket-sized microscope with 30× zoom, a clip-on LED light and a tray for leaves, fabric and tiny treasures.",
     stock: 9,
     art: "microscope",
+    image: "/products/bumble-mini-microscope.webp",
     tint: "#D8F3C4",
   },
   {
@@ -164,6 +168,7 @@ export const PRODUCTS: readonly Product[] = [
     stock: 18,
     badge: "Bestseller",
     art: "racer",
+    image: "/products/comet-crunch-racer.webp",
     tint: "#C9D3FF",
   },
   {
@@ -178,6 +183,7 @@ export const PRODUCTS: readonly Product[] = [
       "An auto-hover mini helicopter with one-button take-off, LED lights and a protective propeller guard.",
     stock: 7,
     art: "copter",
+    image: "/products/skyhop-stunt-copter.webp",
     tint: "#FFD5C7",
   },
   {
@@ -193,6 +199,7 @@ export const PRODUCTS: readonly Product[] = [
     stock: 31,
     badge: "Bestseller",
     art: "bunny",
+    image: "/products/cloudhop-bunny.webp",
     tint: "#FFD9E4",
   },
   {
@@ -208,6 +215,7 @@ export const PRODUCTS: readonly Product[] = [
     stock: 16,
     badge: "New",
     art: "dino",
+    image: "/products/dino-daydream-pillow.webp",
     tint: "#C7F1DF",
   },
   {
@@ -222,6 +230,7 @@ export const PRODUCTS: readonly Product[] = [
       "A shaped 48-piece forest puzzle packed with hidden friends, from a sleepy owl to a skateboarding squirrel.",
     stock: 27,
     art: "puzzle",
+    image: "/products/wildwood-treetop-trail.webp",
     tint: "#FFE7A3",
   },
   {
@@ -236,6 +245,7 @@ export const PRODUCTS: readonly Product[] = [
       "A magnetic marble maze with 40 challenges, from easy warm-ups to properly puzzling dead ends.",
     stock: 12,
     art: "maze",
+    image: "/products/moonlight-map-maze.webp",
     tint: "#C9D3FF",
   },
   {
@@ -250,6 +260,7 @@ export const PRODUCTS: readonly Product[] = [
       "A bouncy hopper ball with an easy-grip handle and a puncture-resistant shell. Pump included.",
     stock: 22,
     art: "hopper",
+    image: "/products/bounce-buddy-hopper.webp",
     tint: "#C7F1DF",
   },
   {
@@ -265,6 +276,7 @@ export const PRODUCTS: readonly Product[] = [
     stock: 35,
     badge: "Under ₹500",
     art: "kite",
+    image: "/products/sunburst-delta-kite.webp",
     tint: "#FFE7A3",
   },
   {
@@ -280,6 +292,7 @@ export const PRODUCTS: readonly Product[] = [
     stock: 19,
     badge: "New",
     art: "watering",
+    image: "/products/garden-sprouts-watering-set.webp",
     tint: "#C7F1DF",
   },
   {
@@ -295,6 +308,7 @@ export const PRODUCTS: readonly Product[] = [
     stock: 15,
     badge: "Bestseller",
     art: "cards",
+    image: "/products/picnic-panic.webp",
     tint: "#FFD5C7",
   },
   {
@@ -309,6 +323,7 @@ export const PRODUCTS: readonly Product[] = [
       "The wobbly stacking game where one wrong block brings the llama tumbling down. 2–4 players, about 15 minutes.",
     stock: 11,
     art: "llama",
+    image: "/products/laughing-llama.webp",
     tint: "#FFD9E4",
   },
   {
@@ -323,6 +338,7 @@ export const PRODUCTS: readonly Product[] = [
       "Draw it, guess it, blame the timer. A 20-minute party game with 200 ridiculous prompts. 3–8 players.",
     stock: 20,
     art: "doodle",
+    image: "/products/doodle-dash.webp",
     tint: "#D8F3C4",
   },
 ];

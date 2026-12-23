@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Eye, Heart, Plus, Star } from "lucide-react";
 import type { Product } from "@/lib/products";
 import { formatINR, getCategory } from "@/lib/products";
-import { ProductArt } from "./ProductArt";
+import ProductImage from "./ProductImage";
 
 interface ProductCardProps {
   product: Product;
@@ -45,7 +45,7 @@ export default function ProductCard({
             )}
           </span>
 
-          <ProductArt kind={product.art} className="product-art-svg" />
+          <ProductImage product={product} className="product-art-img" />
 
           <span className="view-chip" aria-hidden="true">
             <Eye size={14} />

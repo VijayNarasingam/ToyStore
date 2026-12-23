@@ -20,7 +20,7 @@ import {
   type CartLine,
   type CartSummary,
 } from "@/lib/cart";
-import { ProductArt } from "./ProductArt";
+import ProductImage from "./ProductImage";
 
 interface CartDrawerProps {
   cart: CartLine[];
@@ -200,11 +200,16 @@ export default function CartDrawer({
                 return (
                   <li key={product.id} className="flex gap-3.5 py-4">
                     <div
-                      className="flex h-[86px] w-[86px] shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-ink p-1.5"
+                      className="flex h-[86px] w-[86px] shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-ink"
                       style={{ backgroundColor: product.tint }}
                       aria-hidden="true"
                     >
-                      <ProductArt kind={product.art} className="h-auto w-full" />
+                      <ProductImage
+                        product={product}
+                        alt=""
+                        className="h-full w-full object-cover"
+                        fallbackClassName="h-auto w-[84%]"
+                      />
                     </div>
 
                     <div className="min-w-0 flex-1">
