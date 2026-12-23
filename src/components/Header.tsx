@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Heart, Menu, Search, ShoppingBag, Sparkles, X } from "lucide-react";
 
 const NAV_LINKS = [
-  { href: "#shop", label: "Shop all" },
-  { href: "#categories", label: "Categories" },
-  { href: "#bestsellers", label: "Bestsellers" },
-  { href: "#promise", label: "Why ToyBox" },
+  { href: "/#shop", label: "Shop all" },
+  { href: "/categories", label: "Categories" },
+  { href: "/#bestsellers", label: "Bestsellers" },
+  { href: "/#promise", label: "Why ToyBox" },
 ];
 
 export function BrandMark({ className = "h-9 w-9" }: { className?: string }) {
@@ -82,8 +83,8 @@ export default function Header({
 
       <header className="sticky top-0 z-40 border-b-2 border-ink bg-cream/95 backdrop-blur-md">
         <div className="wrap flex h-[68px] items-center justify-between gap-2 sm:h-[72px] sm:gap-3">
-          <a
-            href="#top"
+          <Link
+            href="/"
             className="inline-flex shrink-0 items-center gap-2 rounded-xl sm:gap-2.5"
             aria-label="ToyBox home"
             onClick={() => setMenuOpen(false)}
@@ -92,17 +93,17 @@ export default function Header({
             <span className="font-display text-[1.45rem] font-extrabold leading-none tracking-[-0.055em] sm:text-[1.7rem]">
               toybox<span className="text-coral">.</span>
             </span>
-          </a>
+          </Link>
 
           <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
             {NAV_LINKS.map((link) => (
-              <a
+              <Link
                 key={link.href}
                 href={link.href}
                 className="nav-link rounded-full px-4 py-2 text-sm font-semibold text-ink/80 transition-colors hover:bg-sun/50 hover:text-ink"
               >
                 {link.label}
-              </a>
+              </Link>
             ))}
           </nav>
 
@@ -168,7 +169,7 @@ export default function Header({
         <div id="mobile-menu" hidden={!menuOpen} className="border-t-2 border-ink bg-cream lg:hidden">
           <nav aria-label="Mobile navigation" className="wrap flex flex-col py-3">
             {NAV_LINKS.map((link) => (
-              <a
+              <Link
                 key={link.href}
                 href={link.href}
                 className="flex items-center justify-between rounded-2xl px-3 py-3 font-display text-xl font-bold tracking-[-0.02em] transition-colors hover:bg-sun/40"
@@ -178,7 +179,7 @@ export default function Header({
                 <span aria-hidden="true" className="font-mono text-sm text-ink/40">
                   →
                 </span>
-              </a>
+              </Link>
             ))}
           </nav>
         </div>

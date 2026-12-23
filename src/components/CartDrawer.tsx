@@ -1,13 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import Link from "next/link";
 import {
-  ArrowLeft,
   ArrowRight,
-  Check,
   Minus,
   Plus,
-  ShieldCheck,
   ShoppingBag,
   Sparkles,
   Trash2,
@@ -22,28 +20,7 @@ import {
   type CartLine,
   type CartSummary,
 } from "@/lib/cart";
-import {
-  firstInvalidField,
-  validateCheckout,
-  type CheckoutErrors,
-  type CheckoutValues,
-} from "@/lib/checkout";
 import { ProductArt } from "./ProductArt";
-
-type Step = "bag" | "checkout" | "success";
-
-interface OrderSnapshot {
-  id: string;
-  name: string;
-  itemCount: number;
-  total: number;
-  items: { name: string; quantity: number }[];
-}
-
-function createOrderId(): string {
-  const suffix = Math.random().toString(36).slice(2, 7).toUpperCase();
-  return `TB-${suffix}`;
-}
 
 interface CartDrawerProps {
   cart: CartLine[];
@@ -63,19 +40,10 @@ export default function CartDrawer({
   onClose,
   onChangeQuantity,
   onRemove,
-  onClearCart,
   onShopAll,
 }: CartDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const [step, setStep] = useState<Step>("bag");
-  const [order, setOrder] = useState<OrderSnapshot | null>(null);
-  const [form, setForm] = useState<CheckoutValues>({
-    name: "",
-    phone: "",
-    address: "",
-  });
-  const [errors, setErrors] = useState<CheckoutErrors>({});
 
   const lines = cart.flatMap((line) => {
     const product = products.find((item) => item.id === line.productId);
@@ -102,49 +70,10 @@ export default function CartDrawer({
 
   useEffect(() => {
     titleRef.current?.focus();
-  }, [step]);
+  }, []);
 
   const requestClose = () => {
     dialogRef.current?.close();
-  };
-
-  const backToBag = () => {
-    setErrors({});
-    setStep("bag");
-  };
-
-  const updateField = (field: keyof CheckoutValues, value: string) => {
-    setForm((previous) => ({ ...previous, [field]: value }));
-    setErrors((previous) =>
-      previous[field] ? { ...previous, [field]: undefined } : previous,
-    );
-  };
-
-  const handlePlaceOrder = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const nextErrors = validateCheckout(form);
-    setErrors(nextErrors);
-
-    const firstInvalid = firstInvalidField(nextErrors);
-    if (firstInvalid) {
-      document.getElementById(`checkout-${firstInvalid}`)?.focus();
-      return;
-    }
-
-    const snapshot: OrderSnapshot = {
-      id: createOrderId(),
-      name: form.name.trim(),
-      itemCount: summary.itemCount,
-      total: summary.total,
-      items: lines.map(({ product, quantity }) => ({
-        name: product.name,
-        quantity,
-      })),
-    };
-
-    setOrder(snapshot);
-    onClearCart();
-    setStep("success");
   };
 
   let nudge: { text: string; unlocked: boolean; progress: number } | null = null;
@@ -175,18 +104,6 @@ export default function CartDrawer({
     }
   }
 
-  const heading =
-    step === "bag" ? "Your bag" : step === "checkout" ? "Checkout" : "Order confirmed";
-  const stepLabel =
-    step === "bag"
-      ? `${summary.itemCount} ${itemLabel} inside`
-      : step === "checkout"
-        ? "One last step"
-        : (order?.id ?? "ToyBox");
-
-  const inputClass = (field: keyof CheckoutValues) =>
-    `field-input ${errors[field] ? "has-error" : ""}`;
-
   return (
     <dialog
       ref={dialogRef}
@@ -201,14 +118,16 @@ export default function CartDrawer({
     >
       <div className="flex items-start justify-between gap-4 border-b-2 border-ink px-5 pb-5 pt-6 sm:px-7">
         <div>
-          <p className="eyebrow text-ink/50">{stepLabel}</p>
+          <p className="eyebrow text-ink/50">
+            {summary.itemCount} {itemLabel} inside
+          </p>
           <h2
             id="cart-drawer-title"
             ref={titleRef}
             tabIndex={-1}
             className="mt-1 font-display text-[2rem] font-extrabold leading-none tracking-[-0.045em] focus:outline-none"
           >
-            {heading}
+            Your bag
           </h2>
         </div>
         <button
@@ -221,7 +140,7 @@ export default function CartDrawer({
         </button>
       </div>
 
-      {step === "bag" && lines.length === 0 && (
+      {lines.length === 0 && (
         <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-7 py-12 text-center">
           <div className="grid h-28 w-28 place-items-center rounded-[36px] border-2 border-ink bg-sun shadow-[5px_5px_0_var(--ink)]">
             <ShoppingBag size={48} aria-hidden="true" />
@@ -247,7 +166,7 @@ export default function CartDrawer({
         </div>
       )}
 
-      {step === "bag" && lines.length > 0 && (
+      {lines.length > 0 && (
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 overflow-y-auto px-5 sm:px-7">
             {nudge && (
@@ -376,206 +295,17 @@ export default function CartDrawer({
               </span>
             </div>
 
-            <button
-              type="button"
+            <Link
+              href="/checkout"
               className="btn btn-primary mt-4 w-full"
-              onClick={() => setStep("checkout")}
+              onClick={requestClose}
             >
               Go to checkout
               <ArrowRight size={18} aria-hidden="true" />
-            </button>
+            </Link>
             <p className="mt-2.5 text-center text-xs text-ink/50">
               Demo checkout. No payment is taken.
             </p>
-          </div>
-        </div>
-      )}
-
-      {step === "checkout" && (
-        <form
-          className="flex min-h-0 flex-1 flex-col"
-          onSubmit={handlePlaceOrder}
-          noValidate
-        >
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-7">
-            <button
-              type="button"
-              className="inline-flex items-center gap-2 rounded-full px-1 py-1 text-sm font-bold underline decoration-2 underline-offset-4 transition-colors hover:text-cobalt"
-              onClick={backToBag}
-            >
-              <ArrowLeft size={16} aria-hidden="true" />
-              Back to bag
-            </button>
-
-            <div className="mt-5 rounded-2xl border-2 border-ink bg-sun/35 p-4">
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-sm font-bold">
-                  {summary.itemCount} {itemLabel} in your bag
-                </p>
-                <button
-                  type="button"
-                  className="text-xs font-bold underline underline-offset-2"
-                  onClick={backToBag}
-                >
-                  Edit
-                </button>
-              </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-ink/65">
-                {lines
-                  .map(({ product, quantity }) => `${quantity} × ${product.name}`)
-                  .join(", ")}
-              </p>
-            </div>
-
-            <div className="mt-6 space-y-5">
-              <div>
-                <label htmlFor="checkout-name" className="field-label">
-                  Full name
-                </label>
-                <input
-                  id="checkout-name"
-                  name="name"
-                  type="text"
-                  autoComplete="name"
-                  className={inputClass("name")}
-                  placeholder="Ananya Sharma"
-                  value={form.name}
-                  onChange={(event) => updateField("name", event.target.value)}
-                  aria-invalid={errors.name ? true : undefined}
-                  aria-describedby={errors.name ? "checkout-name-error" : undefined}
-                />
-                {errors.name && (
-                  <p id="checkout-name-error" className="field-error">
-                    {errors.name}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label htmlFor="checkout-phone" className="field-label">
-                  Phone number
-                </label>
-                <input
-                  id="checkout-phone"
-                  name="phone"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  maxLength={16}
-                  className={inputClass("phone")}
-                  placeholder="98765 43210"
-                  value={form.phone}
-                  onChange={(event) => updateField("phone", event.target.value)}
-                  aria-invalid={errors.phone ? true : undefined}
-                  aria-describedby={errors.phone ? "checkout-phone-error" : undefined}
-                />
-                {errors.phone && (
-                  <p id="checkout-phone-error" className="field-error">
-                    {errors.phone}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label htmlFor="checkout-address" className="field-label">
-                  Delivery address
-                </label>
-                <textarea
-                  id="checkout-address"
-                  name="address"
-                  rows={3}
-                  autoComplete="street-address"
-                  className={inputClass("address")}
-                  placeholder="Flat, street, area, city, PIN code"
-                  value={form.address}
-                  onChange={(event) => updateField("address", event.target.value)}
-                  aria-invalid={errors.address ? true : undefined}
-                  aria-describedby={errors.address ? "checkout-address-error" : undefined}
-                />
-                {errors.address && (
-                  <p id="checkout-address-error" className="field-error">
-                    {errors.address}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <p className="mt-5 flex items-start gap-2 text-xs leading-relaxed text-ink/55">
-              <ShieldCheck size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
-              This is a demo checkout. No payment is taken and nothing will be
-              shipped.
-            </p>
-          </div>
-
-          <div className="border-t-2 border-ink bg-cream px-5 py-4 sm:px-7">
-            <div className="mb-3 flex items-center justify-between">
-              <span className="text-sm font-semibold text-ink/60">
-                Total ({summary.itemCount} {itemLabel})
-              </span>
-              <span className="font-mono text-xl font-bold tracking-[-0.04em]">
-                {formatINR(summary.total)}
-              </span>
-            </div>
-            <button type="submit" className="btn btn-primary w-full">
-              Place order · {formatINR(summary.total)}
-              <ArrowRight size={18} aria-hidden="true" />
-            </button>
-          </div>
-        </form>
-      )}
-
-      {step === "success" && order && (
-        <div className="flex flex-1 flex-col overflow-y-auto px-6 py-8 sm:px-8">
-          <div className="flex flex-1 flex-col items-center justify-center text-center">
-            <div className="success-burst">
-              <Check size={46} strokeWidth={3} aria-hidden="true" />
-            </div>
-            <p className="eyebrow mt-7 text-ink/50">Order {order.id}</p>
-            <h3 className="mt-2 font-display text-[2.35rem] font-extrabold leading-[0.95] tracking-[-0.045em]">
-              Your toys are booked!
-            </h3>
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink/65">
-              Thanks, {order.name.split(" ")[0]}. We have your order details.
-              This is a demo, so no payment was taken and nothing will ship.
-            </p>
-
-            <div className="mt-6 w-full rounded-2xl border-2 border-ink bg-cream p-4 text-left">
-              <ul className="space-y-2">
-                {order.items.map((item) => (
-                  <li
-                    key={item.name}
-                    className="flex items-start justify-between gap-3 text-sm"
-                  >
-                    <span className="font-medium">
-                      <span className="font-mono text-xs font-bold text-ink/50">
-                        {item.quantity}×
-                      </span>{" "}
-                      {item.name}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-3 flex items-center justify-between border-t-2 border-dashed border-ink/20 pt-3">
-                <span className="text-sm font-semibold text-ink/60">
-                  {order.itemCount} {order.itemCount === 1 ? "item" : "items"} · Total
-                </span>
-                <span className="font-mono text-lg font-bold">
-                  {formatINR(order.total)}
-                </span>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              className="btn btn-primary mt-6 w-full"
-              onClick={() => {
-                requestClose();
-                onShopAll();
-              }}
-            >
-              Keep browsing
-              <ArrowRight size={18} aria-hidden="true" />
-            </button>
           </div>
         </div>
       )}

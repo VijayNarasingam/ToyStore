@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { ChevronDown, Heart, Search, SlidersHorizontal, X } from "lucide-react";
-import type { CategoryId, Product } from "@/lib/products";
+import type { Product } from "@/lib/products";
 import { CATEGORIES, getCategory, getCategoryCount } from "@/lib/products";
 import ProductCard from "./ProductCard";
 
@@ -18,9 +19,7 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
 interface ShopProps {
   products: readonly Product[];
   wishlist: string[];
-  category: CategoryId | "all";
   savedOnly: boolean;
-  onCategoryChange: (category: CategoryId | "all") => void;
   onSavedOnlyChange: (savedOnly: boolean) => void;
   onToggleSaved: (productId: string) => void;
   onOpen: (product: Product) => void;
@@ -30,9 +29,7 @@ interface ShopProps {
 export default function Shop({
   products,
   wishlist,
-  category,
   savedOnly,
-  onCategoryChange,
   onSavedOnlyChange,
   onToggleSaved,
   onOpen,
@@ -44,10 +41,6 @@ export default function Shop({
 
   const filteredProducts = useMemo(() => {
     let list = products.filter((product) => {
-      if (category !== "all" && product.category !== category) {
-        return false;
-      }
-
       if (savedOnly && !wishlist.includes(product.id)) {
         return false;
       }
@@ -79,29 +72,20 @@ export default function Shop({
     }
 
     return list;
-  }, [products, category, savedOnly, wishlist, normalizedQuery, sort]);
+  }, [products, savedOnly, wishlist, normalizedQuery, sort]);
 
-  const hasActiveFilters =
-    normalizedQuery.length > 0 || category !== "all" || savedOnly;
+  const hasActiveFilters = normalizedQuery.length > 0 || savedOnly;
 
   const selectAll = () => {
-    onCategoryChange("all");
-    onSavedOnlyChange(false);
-  };
-
-  const selectCategory = (nextCategory: CategoryId) => {
-    onCategoryChange(nextCategory);
     onSavedOnlyChange(false);
   };
 
   const selectSaved = () => {
-    onCategoryChange("all");
     onSavedOnlyChange(true);
   };
 
   const clearFilters = () => {
     setQuery("");
-    onCategoryChange("all");
     onSavedOnlyChange(false);
   };
 
@@ -117,7 +101,7 @@ export default function Shop({
           </div>
           <p className="max-w-sm text-base leading-relaxed text-ink/65 md:pb-1 md:text-right">
             Every toy is original, age-tagged and ready to ship. Search it, sort
-            it, or browse by mood.
+            it, or browse by aisle.
           </p>
         </div>
 
@@ -125,34 +109,30 @@ export default function Shop({
           <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
             <button
               type="button"
-              className={`chip ${!savedOnly && category === "all" ? "chip-active" : ""}`}
-              aria-pressed={!savedOnly && category === "all"}
+              className={`chip ${!savedOnly ? "chip-active" : ""}`}
+              aria-pressed={!savedOnly}
               onClick={selectAll}
             >
               All toys
               <span className="chip-count">{products.length}</span>
             </button>
 
-            {CATEGORIES.map((item) => {
-              const active = !savedOnly && category === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`chip ${active ? "chip-active" : ""}`}
-                  aria-pressed={active}
-                  onClick={() => selectCategory(item.id)}
-                >
-                  <span
-                    className="h-2 w-2 rounded-full border border-ink/40"
-                    style={{ backgroundColor: item.accent }}
-                    aria-hidden="true"
-                  />
-                  {item.name}
-                  <span className="chip-count">{getCategoryCount(item.id)}</span>
-                </button>
-              );
-            })}
+            {CATEGORIES.map((item) => (
+              <Link
+                key={item.id}
+                href={`/categories/${item.id}`}
+                className="chip"
+                aria-label={`View all ${item.name} toys`}
+              >
+                <span
+                  className="h-2 w-2 rounded-full border border-ink/40"
+                  style={{ backgroundColor: item.accent }}
+                  aria-hidden="true"
+                />
+                {item.name}
+                <span className="chip-count">{getCategoryCount(item.id)}</span>
+              </Link>
+            ))}
 
             <button
               type="button"

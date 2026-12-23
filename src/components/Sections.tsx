@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -15,7 +16,7 @@ import {
   Truck,
   type LucideIcon,
 } from "lucide-react";
-import type { CategoryIcon, CategoryId, Product } from "@/lib/products";
+import type { CategoryIcon, Product } from "@/lib/products";
 import {
   CATEGORIES,
   formatINR,
@@ -88,68 +89,48 @@ export function TrustBar() {
   );
 }
 
-export function CategoryGrid({
-  onSelectCategory,
-}: {
-  onSelectCategory: (category: CategoryId) => void;
-}) {
+export function CategoryGrid() {
   return (
-    <section id="categories" className="bg-paper py-20 md:py-28">
-      <div className="wrap">
-        <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <div className="max-w-2xl">
-            <p className="eyebrow text-coral">Find their thing</p>
-            <h2 className="section-title mt-3">Pick a lane. Any lane.</h2>
-          </div>
-          <p className="max-w-sm text-base leading-relaxed text-ink/65 md:pb-1 md:text-right">
-            From first blocks to full-blown kitchen-table tournaments. Six aisles,
-            zero boring options.
-          </p>
-        </div>
+    <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {CATEGORIES.map((category) => {
+        const Icon = CATEGORY_ICONS[category.icon];
+        return (
+          <Link
+            key={category.id}
+            href={`/categories/${category.id}`}
+            className="cat-card"
+            style={{ backgroundColor: category.tint }}
+            aria-label={`Shop ${category.name} toys`}
+          >
+            <span className="flex w-full items-start justify-between">
+              <span className="cat-icon" style={{ color: category.accent }}>
+                <Icon size={27} strokeWidth={2.2} aria-hidden="true" />
+              </span>
+              <span className="cat-arrow" aria-hidden="true">
+                <ArrowUpRight size={20} strokeWidth={2.4} />
+              </span>
+            </span>
 
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {CATEGORIES.map((category) => {
-            const Icon = CATEGORY_ICONS[category.icon];
-            return (
-              <button
-                key={category.id}
-                type="button"
-                className="cat-card"
-                style={{ backgroundColor: category.tint }}
-                onClick={() => onSelectCategory(category.id)}
-                aria-label={`Shop ${category.name} toys`}
-              >
-                <span className="flex w-full items-start justify-between">
-                  <span className="cat-icon" style={{ color: category.accent }}>
-                    <Icon size={27} strokeWidth={2.2} aria-hidden="true" />
-                  </span>
-                  <span className="cat-arrow" aria-hidden="true">
-                    <ArrowUpRight size={20} strokeWidth={2.4} />
-                  </span>
-                </span>
+            <span className="mt-8 block">
+              <span className="block font-display text-[1.75rem] font-extrabold leading-none tracking-[-0.04em]">
+                {category.name}
+              </span>
+              <span className="mt-2 block text-sm font-medium text-ink/70">
+                {category.tagline}
+              </span>
+            </span>
 
-                <span className="mt-8 block">
-                  <span className="block font-display text-[1.75rem] font-extrabold leading-none tracking-[-0.04em]">
-                    {category.name}
-                  </span>
-                  <span className="mt-2 block text-sm font-medium text-ink/70">
-                    {category.tagline}
-                  </span>
-                </span>
-
-                <span className="mt-5 flex w-full items-center justify-between border-t-2 border-ink/15 pt-4 font-mono text-[0.66rem] font-bold uppercase tracking-[0.12em]">
-                  {getCategoryCount(category.id)} toys
-                  <span className="inline-flex items-center gap-1">
-                    Explore
-                    <ArrowRight size={13} aria-hidden="true" />
-                  </span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </section>
+            <span className="mt-5 flex w-full items-center justify-between border-t-2 border-ink/15 pt-4 font-mono text-[0.66rem] font-bold uppercase tracking-[0.12em]">
+              {getCategoryCount(category.id)} toys
+              <span className="inline-flex items-center gap-1">
+                Explore
+                <ArrowRight size={13} aria-hidden="true" />
+              </span>
+            </span>
+          </Link>
+        );
+      })}
+    </div>
   );
 }
 
@@ -417,13 +398,13 @@ export function TestimonialsSection() {
 }
 
 const FOOTER_LINKS = [
-  { href: "#shop", label: "Shop all toys" },
-  { href: "#categories", label: "Categories" },
-  { href: "#bestsellers", label: "Bestsellers" },
-  { href: "#promise", label: "Why ToyBox" },
+  { href: "/#shop", label: "Shop all toys" },
+  { href: "/categories", label: "Categories" },
+  { href: "/#bestsellers", label: "Bestsellers" },
+  { href: "/#promise", label: "Why ToyBox" },
 ];
 
-export function SiteFooter({ onShopAll }: { onShopAll: () => void }) {
+export function SiteFooter() {
   return (
     <footer className="bg-ink text-paper">
       <div className="wrap pb-8 pt-16 md:pt-20">
@@ -434,20 +415,20 @@ export function SiteFooter({ onShopAll }: { onShopAll: () => void }) {
               Ready for playtime?
             </h2>
           </div>
-          <button type="button" className="btn btn-light self-start lg:self-auto" onClick={onShopAll}>
+          <Link href="/#shop" className="btn btn-light self-start lg:self-auto">
             Find their next favourite
             <ArrowRight size={18} aria-hidden="true" />
-          </button>
+          </Link>
         </div>
 
         <div className="grid gap-10 py-12 md:grid-cols-[1.4fr_0.6fr_0.8fr]">
           <div className="max-w-sm">
-            <a href="#top" className="inline-flex items-center gap-2.5 rounded-xl" aria-label="ToyBox home">
+            <Link href="/" className="inline-flex items-center gap-2.5 rounded-xl" aria-label="ToyBox home">
               <BrandMark />
               <span className="font-display text-[1.8rem] font-extrabold leading-none tracking-[-0.055em]">
                 toybox<span className="text-coral">.</span>
               </span>
-            </a>
+            </Link>
             <p className="mt-4 text-sm leading-relaxed text-paper/65">
               Thoughtful toys for curious kids. Built as a demo store for the
               ToyStore project, with original toys and artwork.
@@ -459,9 +440,9 @@ export function SiteFooter({ onShopAll }: { onShopAll: () => void }) {
             <ul className="mt-4 space-y-2.5">
               {FOOTER_LINKS.map((link) => (
                 <li key={link.href}>
-                  <a href={link.href} className="footer-link text-sm font-medium">
+                  <Link href={link.href} className="footer-link text-sm font-medium">
                     {link.label}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -488,4 +469,3 @@ export function SiteFooter({ onShopAll }: { onShopAll: () => void }) {
     </footer>
   );
 }
-

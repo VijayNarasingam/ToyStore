@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   Heart,
   Minus,
@@ -88,9 +89,13 @@ export default function ProductModal({
 
         <div className="product-modal-panel">
         <div className="product-modal-art" style={{ backgroundColor: product.tint }}>
-          <span className="toy-badge absolute left-5 top-5 z-10">
+          <Link
+            href={`/categories/${category.id}`}
+            className="toy-badge absolute left-5 top-5 z-10"
+            onClick={onClose}
+          >
             {category.name}
-          </span>
+          </Link>
           <ProductArt kind={product.art} className="product-modal-svg" />
           <span className="absolute bottom-5 left-5 z-10 rounded-full border-2 border-ink bg-cream px-3.5 py-1.5 font-mono text-[0.66rem] font-bold uppercase tracking-[0.1em]">
             Ages {product.ageRange}
