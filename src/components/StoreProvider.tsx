@@ -71,8 +71,10 @@ export default function StoreProvider({
   const [cart, setCart] = useState<CartLine[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [savedOnly, setSavedOnly] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [cartOpen, setCartOpen] = useState(false);
+  const [selected, setSelected] = useState<{ product: Product; path: string } | null>(null);
+  const [cartOpenPath, setCartOpenPath] = useState<string | null>(null);
+  const selectedProduct = selected && selected.path === pathname ? selected.product : null;
+  const cartOpen = cartOpenPath === pathname;
   const [toast, setToast] = useState<ToastState | null>(null);
 
   const cartCount = countItems(cart);
@@ -97,11 +99,6 @@ export default function StoreProvider({
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  useEffect(() => {
-    setSelectedProduct(null);
-    setCartOpen(false);
-  }, [pathname]);
-
   const scrollToShop = useCallback(
     (focusSearch = false) => {
       if (pathname !== "/") {
@@ -125,7 +122,7 @@ export default function StoreProvider({
 
   const shopAll = useCallback(() => {
     setSavedOnly(false);
-    setCartOpen(false);
+    setCartOpenPath(null);
     scrollToShop(false);
   }, [scrollToShop]);
 
@@ -200,12 +197,15 @@ export default function StoreProvider({
 
   const openCart = useCallback(() => {
     setToast(null);
-    setCartOpen(true);
-  }, []);
+    setCartOpenPath(pathname);
+  }, [pathname]);
 
-  const openProduct = useCallback((product: Product) => {
-    setSelectedProduct(product);
-  }, []);
+  const openProduct = useCallback(
+    (product: Product) => {
+      setSelected({ product, path: pathname });
+    },
+    [pathname],
+  );
 
   const selectedProductInBag = selectedProduct
     ? (cart.find((line) => line.productId === selectedProduct.id)?.quantity ?? 0)
@@ -240,7 +240,7 @@ export default function StoreProvider({
           product={selectedProduct}
           isSaved={wishlist.includes(selectedProduct.id)}
           inBag={selectedProductInBag}
-          onClose={() => setSelectedProduct(null)}
+          onClose={() => setSelected(null)}
           onAdd={addProduct}
           onToggleSaved={toggleSaved}
         />
@@ -251,7 +251,7 @@ export default function StoreProvider({
           cart={cart}
           products={PRODUCTS}
           summary={cartSummary}
-          onClose={() => setCartOpen(false)}
+          onClose={() => setCartOpenPath(null)}
           onChangeQuantity={changeQuantity}
           onRemove={removeItem}
           onClearCart={clearAll}
