@@ -45,7 +45,11 @@ export default function ProductCard({
             )}
           </span>
 
-          <ProductImage product={product} className="product-art-img" />
+          <ProductImage
+            product={product}
+            sizes="(min-width: 1280px) 380px, (min-width: 640px) 45vw, 92vw"
+            className="product-art-img"
+          />
 
           <span className="view-chip" aria-hidden="true">
             <Eye size={14} />

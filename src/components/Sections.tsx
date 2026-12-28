@@ -26,6 +26,7 @@ import {
 import { BrandMark } from "./Header";
 import ProductCard from "./ProductCard";
 import Reveal from "./Reveal";
+import LazyBg from "./LazyBg";
 
 const CATEGORY_ICONS: Record<CategoryIcon, LucideIcon> = {
   flask: FlaskConical,
@@ -156,7 +157,7 @@ export function FeaturedSection({
       id="featured"
       className="section-cobalt section-featured relative overflow-hidden border-y-2 border-ink bg-cobalt py-20 text-cream md:py-28"
     >
-      <div className="featured-bg-layer" aria-hidden="true" />
+      <LazyBg className="featured-bg-layer" src="/images/featured-bg.webp" />
       <div className="featured-bg-scrim" aria-hidden="true" />
       <div
         aria-hidden="true"
@@ -212,7 +213,7 @@ export function OffersSection({ onShopAll }: { onShopAll: () => void }) {
         <Reveal>
           <div className="grid gap-5 lg:grid-cols-[1.3fr_0.7fr]">
             <div className="offer-main">
-              <div className="offer-bg-layer" aria-hidden="true" />
+              <LazyBg className="offer-bg-layer" src="/images/banner-bg.webp" />
               <div className="offer-bg-scrim" aria-hidden="true" />
               <div className="relative z-10 max-w-[27rem]">
                 <p className="eyebrow text-ink/70">The bundle deal</p>
@@ -366,7 +367,7 @@ export function TestimonialsSection() {
       id="promise"
       className="section-testimonials relative overflow-hidden border-b-2 border-ink bg-mint py-20 md:py-28"
     >
-      <div className="testimonials-bg-layer" aria-hidden="true" />
+      <LazyBg className="testimonials-bg-layer" src="/images/testimonials-bg.webp" />
       <div className="testimonials-bg-scrim" aria-hidden="true" />
       <div className="wrap relative z-10">
         <Reveal>
@@ -432,7 +433,7 @@ const FOOTER_LINKS = [
 export function SiteFooter() {
   return (
     <footer className="site-footer relative overflow-hidden bg-ink text-paper">
-      <div className="footer-bg-layer" aria-hidden="true" />
+      <LazyBg className="footer-bg-layer" src="/images/footer-bg.webp" />
       <div className="footer-bg-scrim" aria-hidden="true" />
       <div className="wrap relative z-10 pb-8 pt-16 md:pt-20">
         <div className="flex flex-col gap-8 border-b border-paper/15 pb-14 lg:flex-row lg:items-end lg:justify-between">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Image from "next/image";
 import { ArrowRight, Sparkles, Star, Zap } from "lucide-react";
 
 const INK = "#172033";
@@ -173,14 +174,14 @@ export default function Hero({ onShopAll }: { onShopAll: () => void }) {
           <div className="hero-float">
             <div className="hero-stage">
               <div className="hero-stage-media">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <Image
                   src="/images/hero-toybox.webp"
                   alt="ToyBox 3D toy collection featuring the plush bunny, RC racer, story blocks and bouncy ball"
                   width={1080}
                   height={810}
+                  sizes="(min-width: 1024px) 540px, 92vw"
+                  preload
                   loading="eager"
-                  decoding="sync"
                   fetchPriority="high"
                   className="hero-art-img"
                 />

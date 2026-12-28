@@ -15,7 +15,9 @@ ToyBox is a playful, responsive toy store web app. It is built from scratch for 
   - Each toy is limited to 10 per order, or its stock count if lower.
 - **Wishlist:** save toys with the heart button and open them from the Saved filter in the catalog.
 - **Accessible and mobile friendly:** keyboard-friendly controls, focus styles, labels on icon buttons, native dialogs, live status messages, and reduced-motion support.
-- **Demo only:** the bag and wishlist live in memory for the current visit. No real order is placed and no payment is taken.
+- **Accounts:** sign up, log in and log out. Passwords are hashed with bcrypt and sessions live in Neon Postgres behind an `httpOnly`, `secure`, `sameSite=lax` cookie.
+- **Per-user data:** the bag, wishlist and orders are saved in Neon for the logged-in user. Guests can browse and keep a temporary bag; it merges into the account on login.
+- **Demo checkout:** orders are saved to the logged-in user's account, but no real payment is taken and nothing ships.
 
 ## Tech stack
 
@@ -46,7 +48,37 @@ npm run build   # Production build
 npm start       # Serve the production build
 ```
 
+## Accounts and data
+
+- Signup, login, logout and account pages: `/signup`, `/login`, `/logout`, `/account`.
+- Auth API: `POST /api/auth/signup`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`.
+- Data API (all require the session cookie, never a client-sent user id):
+  - `GET` / `PUT` / `DELETE /api/cart`
+  - `GET` / `PUT /api/wishlist`
+  - `GET` / `POST /api/orders`
+- The database tables are created on first use (`src/lib/db.ts`): `users`, `sessions`, `cart_items`, `wishlist_items`, `orders`, `order_items`, `rate_limits`.
+- Set `DATABASE_URL` in `.env.local` (gitignored).
+
+## Rate limits
+
+Limits use a Postgres counter table with a fixed window. Over the limit, the API returns HTTP `429` with `{ "error": "Too many requests. Please try again in …" }` and a `Retry-After` header.
+
+| Action | Scope | Limit |
+| --- | --- | --- |
+| Login | per email | 8 attempts / 15 minutes (failed attempts count; success resets) |
+| Login | per IP | 20 attempts / 15 minutes |
+| Signup | per IP | 5 accounts / 1 hour |
+| Cart, wishlist, order writes | per user | 60 requests / 1 minute |
+| Cart, wishlist, order writes | per IP | 120 requests / 1 minute |
+
 ## Tests
+
+`npm test` runs the existing cart and checkout tests plus integration tests against Neon (they create temporary `test-*@example.test` users and delete them afterwards):
+
+- `src/lib/auth.test.ts`: password hashing, signup, login, logout, session cookie flags, hashed session tokens.
+- `src/lib/data-isolation.test.ts`: user A cannot read or change user B's cart, wishlist or orders; guests get 401.
+- `src/lib/rate-limit.test.ts`: login, signup and write limits return 429.
+- `src/lib/cart-persistence.test.ts`: cart and wishlist survive a page reload and a new login.
 
 `src/lib/cart.test.ts` covers the pure cart logic in `src/lib/cart.ts`:
 

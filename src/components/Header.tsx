@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Heart, Menu, Search, ShoppingBag, Sparkles, X } from "lucide-react";
+import { Heart, Menu, Search, ShoppingBag, Sparkles, User, X } from "lucide-react";
 
 const NAV_LINKS = [
   { href: "/#shop", label: "Shop all" },
@@ -38,6 +38,7 @@ interface HeaderProps {
   onOpenCart: () => void;
   onOpenWishlist: () => void;
   onSearch: () => void;
+  user: { name: string; email: string } | null;
 }
 
 export default function Header({
@@ -46,6 +47,7 @@ export default function Header({
   onOpenCart,
   onOpenWishlist,
   onSearch,
+  user,
 }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -108,6 +110,17 @@ export default function Header({
           </nav>
 
           <div className="flex items-center gap-1 sm:gap-2">
+            <Link
+              href={user ? "/account" : "/login"}
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border-2 border-ink/15 px-3 text-sm font-bold transition-colors hover:border-ink hover:bg-sun/50 sm:h-11"
+              aria-label={user ? `Your account, ${user.name}` : "Log in"}
+            >
+              <User size={18} aria-hidden="true" />
+              <span className="hidden xl:inline">
+                {user ? user.name.split(" ")[0] : "Log in"}
+              </span>
+            </Link>
+
             <button
               type="button"
               className="icon-btn h-10 w-10 sm:h-11 sm:w-11"
@@ -181,6 +194,16 @@ export default function Header({
                 </span>
               </Link>
             ))}
+            <Link
+              href={user ? "/account" : "/login"}
+              className="flex items-center justify-between rounded-2xl px-3 py-3 font-display text-xl font-bold tracking-[-0.02em] transition-colors hover:bg-sun/40"
+              onClick={() => setMenuOpen(false)}
+            >
+              {user ? `Account (${user.name.split(" ")[0]})` : "Log in"}
+              <span aria-hidden="true" className="font-mono text-sm text-ink/40">
+                →
+              </span>
+            </Link>
           </nav>
         </div>
       </header>

@@ -207,6 +207,7 @@ export default function CartDrawer({
                       <ProductImage
                         product={product}
                         alt=""
+                        sizes="86px"
                         className="h-full w-full object-cover"
                         fallbackClassName="h-auto w-[84%]"
                       />

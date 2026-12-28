@@ -527,7 +527,6 @@ section[id] {
 }
 
 .featured-bg-layer {
-  background-image: url("/images/featured-bg.webp");
   opacity: 0.95;
 }
 
@@ -541,7 +540,6 @@ section[id] {
 }
 
 .shop-bg-layer {
-  background-image: url("/images/shop-bg.webp");
   background-position: center top;
   opacity: 0.85;
 }
@@ -563,7 +561,6 @@ section[id] {
 }
 
 .testimonials-bg-layer {
-  background-image: url("/images/testimonials-bg.webp");
   opacity: 0.92;
 }
 
@@ -581,7 +578,6 @@ section[id] {
 }
 
 .footer-bg-layer {
-  background-image: url("/images/footer-bg.webp");
   background-position: right bottom;
   opacity: 0.92;
 }
@@ -912,7 +908,6 @@ section[id] {
 }
 
 .offer-bg-layer {
-  background-image: url("/images/banner-bg.webp");
   background-position: right center;
   opacity: 0.96;
 }

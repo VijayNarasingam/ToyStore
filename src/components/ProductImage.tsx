@@ -1,13 +1,21 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
+import dynamic from "next/dynamic";
 import type { Product } from "@/lib/products";
-import { ProductArt } from "./ProductArt";
+
+// The SVG fallback is only needed when a product photo fails to load.
+const ProductArt = dynamic(
+  () => import("./ProductArt").then((module) => module.ProductArt),
+  { ssr: false },
+);
 
 interface ProductImageProps {
   product: Product;
   className?: string;
   fallbackClassName?: string;
+  sizes?: string;
   priority?: boolean;
   alt?: string;
 }
@@ -16,6 +24,7 @@ export default function ProductImage({
   product,
   className = "",
   fallbackClassName = "",
+  sizes = "(min-width: 1280px) 380px, (min-width: 640px) 45vw, 92vw",
   priority = false,
   alt,
 }: ProductImageProps) {
@@ -36,14 +45,16 @@ export default function ProductImage({
   }
 
   return (
-    /* eslint-disable-next-line @next/next/no-img-element */
-    <img
+    <Image
       src={product.image}
       alt={alt ?? product.name}
       width={800}
       height={800}
+      sizes={sizes}
+      preload={priority}
+      fetchPriority={priority ? "high" : "auto"}
       loading={priority ? "eager" : "lazy"}
-      decoding={priority ? "sync" : "async"}
+      decoding="async"
       onError={() => setFailed(true)}
       className={className}
     />

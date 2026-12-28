@@ -7,7 +7,6 @@ import type { Product } from "@/lib/products";
 import { formatINR, getCategory, PRODUCTS } from "@/lib/products";
 import type { CartSummary } from "@/lib/cart";
 import {
-  createOrderRef,
   firstInvalidFormField,
   PAYMENT_METHODS,
   validateCheckoutForm,
@@ -52,10 +51,12 @@ const EMPTY_FORM: CheckoutFormValues = {
 };
 
 export default function CheckoutClient() {
-  const { cart, cartSummary, clearAll } = useStore();
+  const { cart, cartSummary, clearAll, user, authReady, flushCart } = useStore();
   const [form, setForm] = useState<CheckoutFormValues>(EMPTY_FORM);
   const [errors, setErrors] = useState<CheckoutFormErrors>({});
   const [order, setOrder] = useState<OrderSnapshot | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const lines = cart.flatMap((line) => {
     const product = PRODUCTS_LOOKUP.get(line.productId);
@@ -71,8 +72,12 @@ export default function CheckoutClient() {
     );
   };
 
-  const handlePlaceOrder = (event: React.FormEvent<HTMLFormElement>) => {
+  const handlePlaceOrder = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (submitting) {
+      return;
+    }
+    setSubmitError(null);
     const nextErrors = validateCheckoutForm(form);
     setErrors(nextErrors);
 
@@ -82,25 +87,46 @@ export default function CheckoutClient() {
       return;
     }
 
-    const snapshot: OrderSnapshot = {
-      id: createOrderRef(),
-      name: form.name.trim(),
-      phone: form.phone.trim(),
-      address: form.address.trim(),
-      city: form.city.trim(),
-      state: form.state.trim(),
-      pincode: form.pincode.trim(),
-      paymentMethod: form.paymentMethod as PaymentMethod,
-      items: lines.map(({ product, quantity }) => ({
-        name: product.name,
-        quantity,
-        lineTotal: product.price * quantity,
-      })),
-      summary: cartSummary,
-    };
+    if (!user) {
+      setSubmitError("Please log in to place your order.");
+      return;
+    }
 
-    setOrder(snapshot);
-    clearAll();
+    setSubmitting(true);
+    try {
+      // Make sure the server has the latest bag before the order is priced.
+      await flushCart();
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: form.name.trim(),
+          phone: form.phone.trim(),
+          address: form.address.trim(),
+          city: form.city.trim(),
+          state: form.state.trim(),
+          pincode: form.pincode.trim(),
+          paymentMethod: form.paymentMethod,
+        }),
+      });
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          setSubmitError("Your session has ended. Please log in again to place your order.");
+        } else {
+          setSubmitError(data?.error ?? "Could not place your order. Please try again.");
+        }
+        return;
+      }
+
+      setOrder(data.order as OrderSnapshot);
+      clearAll();
+    } catch {
+      setSubmitError("Could not reach the server. Check your connection and try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (order) {
@@ -214,6 +240,49 @@ export default function CheckoutClient() {
               Keep browsing
               <ArrowRight size={18} aria-hidden="true" />
             </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  if (!authReady) {
+    return (
+      <main id="main-content" className="bg-paper py-16 md:py-24">
+        <div className="wrap">
+          <p className="mx-auto max-w-md text-center text-sm text-ink/65">
+            Checking your account…
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  if (!user) {
+    return (
+      <main id="main-content" className="bg-paper py-16 md:py-20">
+        <div className="wrap">
+          <div className="mx-auto flex max-w-xl flex-col items-center rounded-[28px] border-2 border-ink bg-sun/35 px-6 py-14 text-center shadow-[4px_4px_0_var(--ink)]">
+            <div className="grid h-24 w-24 place-items-center rounded-[30px] border-2 border-ink bg-cream">
+              <ShieldCheck size={44} aria-hidden="true" />
+            </div>
+            <p className="eyebrow mt-6 text-ink/55">One quick step</p>
+            <h1 className="mt-2 font-display text-[2rem] font-extrabold leading-none tracking-[-0.04em]">
+              Log in to place your order.
+            </h1>
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink/70">
+              Your bag is saved to your account, so you can find it on any
+              visit. Log in or create an account to continue.
+            </p>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <Link href="/login?next=/checkout" className="btn btn-primary">
+                Log in
+                <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+              <Link href="/signup?next=/checkout" className="btn btn-outline">
+                Create account
+              </Link>
+            </div>
           </div>
         </div>
       </main>
@@ -500,6 +569,7 @@ export default function CheckoutClient() {
                     <ProductImage
                       product={product}
                       alt=""
+                      sizes="56px"
                       className="h-full w-full object-cover"
                       fallbackClassName="h-auto w-[84%]"
                     />
@@ -564,8 +634,20 @@ export default function CheckoutClient() {
               </span>
             </div>
 
-            <button type="submit" className="btn btn-primary mt-5 w-full">
-              Place order · {formatINR(cartSummary.total)}
+            {submitError && (
+              <p role="alert" className="mt-4 rounded-2xl border-2 border-ink bg-coral/15 px-3.5 py-3 text-sm font-semibold leading-snug text-[#9E3315]">
+                {submitError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="btn btn-primary mt-5 w-full"
+              disabled={submitting}
+            >
+              {submitting
+                ? "Placing order…"
+                : `Place order · ${formatINR(cartSummary.total)}`}
               <ArrowRight size={18} aria-hidden="true" />
             </button>
 

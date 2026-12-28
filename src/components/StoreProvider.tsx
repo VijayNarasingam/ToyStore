@@ -8,6 +8,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { Check, ShoppingBag } from "lucide-react";
 import type { Product } from "@/lib/products";
@@ -24,13 +25,23 @@ import {
   type CartLine,
   type CartSummary,
 } from "@/lib/cart";
-import ProductModal from "./ProductModal";
-import CartDrawer from "./CartDrawer";
+
+// Dialogs are loaded only when a shopper opens them.
+const ProductModal = dynamic(() => import("./ProductModal"), { ssr: false });
+const CartDrawer = dynamic(() => import("./CartDrawer"), { ssr: false });
 
 interface ToastState {
   id: number;
   message: string;
 }
+
+export interface SessionUser {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export type AuthResult = { ok: true } | { ok: false; error: string };
 
 interface StoreContextValue {
   cart: CartLine[];
@@ -49,6 +60,12 @@ interface StoreContextValue {
   shopAll: () => void;
   searchOpen: () => void;
   wishlistOpen: () => void;
+  user: SessionUser | null;
+  authReady: boolean;
+  login: (email: string, password: string) => Promise<AuthResult>;
+  signup: (name: string, email: string, password: string) => Promise<AuthResult>;
+  logout: () => Promise<void>;
+  flushCart: () => Promise<boolean>;
 }
 
 const StoreContext = createContext<StoreContextValue | null>(null);
@@ -70,6 +87,8 @@ export default function StoreProvider({
   const router = useRouter();
   const [cart, setCart] = useState<CartLine[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [savedOnly, setSavedOnly] = useState(false);
   const [selected, setSelected] = useState<{ product: Product; path: string } | null>(null);
   const [cartOpenPath, setCartOpenPath] = useState<string | null>(null);
@@ -98,6 +117,92 @@ export default function StoreProvider({
 
     return () => window.clearTimeout(timer);
   }, [toast]);
+
+  // Load the saved account data once when the app starts.
+  useEffect(() => {
+    let cancelled = false;
+
+    const load = async () => {
+      try {
+        const response = await fetch("/api/auth/me");
+        if (!cancelled && response.ok) {
+          const data = await response.json();
+          setUser(data.user as SessionUser);
+          setCart(Array.isArray(data.cart) ? (data.cart as CartLine[]) : []);
+          setWishlist(Array.isArray(data.wishlist) ? (data.wishlist as string[]) : []);
+        }
+      } catch {
+        // Stay as a guest when the session check cannot reach the server.
+      } finally {
+        if (!cancelled) {
+          setAuthReady(true);
+        }
+      }
+    };
+
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const syncCart = useCallback(
+    async (items: CartLine[], activeUser: SessionUser | null): Promise<boolean> => {
+      if (!activeUser) {
+        return true;
+      }
+      try {
+        const response = await fetch("/api/cart", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ items }),
+        });
+        if (response.ok) {
+          return true;
+        }
+        if (response.status === 429) {
+          const data = await response.json().catch(() => null);
+          notify(data?.error ?? "Too many requests. Please slow down for a moment.");
+        } else if (response.status === 401) {
+          setUser(null);
+          notify("Your session has ended. Please log in again to save your bag.");
+        }
+        return false;
+      } catch {
+        return false;
+      }
+    },
+    [notify],
+  );
+
+  const syncWishlist = useCallback(
+    async (productIds: string[], activeUser: SessionUser | null): Promise<boolean> => {
+      if (!activeUser) {
+        return true;
+      }
+      try {
+        const response = await fetch("/api/wishlist", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ productIds }),
+        });
+        if (response.ok) {
+          return true;
+        }
+        if (response.status === 429) {
+          const data = await response.json().catch(() => null);
+          notify(data?.error ?? "Too many requests. Please slow down for a moment.");
+        } else if (response.status === 401) {
+          setUser(null);
+          notify("Your session has ended. Please log in again to save your wishlist.");
+        }
+        return false;
+      } catch {
+        return false;
+      }
+    },
+    [notify],
+  );
 
   const scrollToShop = useCallback(
     (focusSearch = false) => {
@@ -140,12 +245,12 @@ export default function StoreProvider({
     (productId: string) => {
       const product = PRODUCTS.find((item) => item.id === productId);
       const wasSaved = wishlist.includes(productId);
+      const next = wasSaved
+        ? wishlist.filter((id) => id !== productId)
+        : [...wishlist, productId];
 
-      setWishlist((current) =>
-        current.includes(productId)
-          ? current.filter((id) => id !== productId)
-          : [...current, productId],
-      );
+      setWishlist(next);
+      void syncWishlist(next, user);
 
       notify(
         wasSaved
@@ -153,7 +258,7 @@ export default function StoreProvider({
           : `${product?.name ?? "Toy"} saved to your wishlist.`,
       );
     },
-    [notify, wishlist],
+    [notify, syncWishlist, user, wishlist],
   );
 
   const addProduct = useCallback(
@@ -169,30 +274,140 @@ export default function StoreProvider({
       }
 
       const amountToAdd = Math.min(quantity, limit - inBag);
-      setCart((current) => addToCart(current, product.id, amountToAdd, product.stock));
+      const next = addToCart(cart, product.id, amountToAdd, product.stock);
+      setCart(next);
+      void syncCart(next, user);
+
       notify(
         amountToAdd === 1
           ? `${product.name} added to your bag.`
           : `${amountToAdd} × ${product.name} added to your bag.`,
       );
     },
-    [cart, notify],
+    [cart, notify, syncCart, user],
   );
 
-  const changeQuantity = useCallback((productId: string, quantity: number) => {
-    const product = PRODUCTS.find((item) => item.id === productId);
-    if (!product) {
-      return;
-    }
-    setCart((current) => setQuantity(current, productId, quantity, product.stock));
-  }, []);
+  const changeQuantity = useCallback(
+    (productId: string, quantity: number) => {
+      const product = PRODUCTS.find((item) => item.id === productId);
+      if (!product) {
+        return;
+      }
+      const next = setQuantity(cart, productId, quantity, product.stock);
+      setCart(next);
+      void syncCart(next, user);
+    },
+    [cart, syncCart, user],
+  );
 
-  const removeItem = useCallback((productId: string) => {
-    setCart((current) => removeFromCart(current, productId));
-  }, []);
+  const removeItem = useCallback(
+    (productId: string) => {
+      const next = removeFromCart(cart, productId);
+      setCart(next);
+      void syncCart(next, user);
+    },
+    [cart, syncCart, user],
+  );
 
   const clearAll = useCallback(() => {
-    setCart(clearCart());
+    const next = clearCart();
+    setCart(next);
+    void syncCart(next, user);
+  }, [syncCart, user]);
+
+  const flushCart = useCallback(
+    () => syncCart(cart, user),
+    [cart, syncCart, user],
+  );
+
+  const authenticate = useCallback(
+    async (url: string, payload: Record<string, string>): Promise<AuthResult> => {
+      try {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await response.json().catch(() => null);
+
+        if (!response.ok) {
+          return {
+            ok: false,
+            error: data?.error ?? "Could not log in. Please try again.",
+          };
+        }
+
+        const serverCart: CartLine[] = Array.isArray(data.cart)
+          ? (data.cart as CartLine[])
+          : [];
+        const serverWishlist: string[] = Array.isArray(data.wishlist)
+          ? (data.wishlist as string[])
+          : [];
+
+        // Merge the guest bag and wishlist into the account.
+        let mergedCart = serverCart;
+        for (const line of cart) {
+          const product = PRODUCTS.find((item) => item.id === line.productId);
+          if (product) {
+            mergedCart = addToCart(mergedCart, line.productId, line.quantity, product.stock);
+          }
+        }
+        const mergedWishlist = Array.from(new Set([...serverWishlist, ...wishlist]));
+
+        setUser(data.user as SessionUser);
+        setCart(mergedCart);
+        setWishlist(mergedWishlist);
+
+        try {
+          await Promise.all([
+            fetch("/api/cart", {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ items: mergedCart }),
+            }),
+            fetch("/api/wishlist", {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ productIds: mergedWishlist }),
+            }),
+          ]);
+        } catch {
+          // The in-memory cart still works; changes retry on the next edit.
+        }
+
+        return { ok: true };
+      } catch {
+        return {
+          ok: false,
+          error: "Could not reach the server. Check your connection and try again.",
+        };
+      }
+    },
+    [cart, wishlist],
+  );
+
+  const login = useCallback(
+    (email: string, password: string) =>
+      authenticate("/api/auth/login", { email, password }),
+    [authenticate],
+  );
+
+  const signup = useCallback(
+    (name: string, email: string, password: string) =>
+      authenticate("/api/auth/signup", { name, email, password }),
+    [authenticate],
+  );
+
+  const logout = useCallback(async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // Clear local state even when the network call fails.
+    }
+    setUser(null);
+    setCart([]);
+    setWishlist([]);
+    setToast(null);
   }, []);
 
   const openCart = useCallback(() => {
@@ -228,6 +443,12 @@ export default function StoreProvider({
     shopAll,
     searchOpen,
     wishlistOpen,
+    user,
+    authReady,
+    login,
+    signup,
+    logout,
+    flushCart,
   };
 
   return (

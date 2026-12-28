@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import type { Product } from "@/lib/products";
 import ProductCard from "./ProductCard";
 import Reveal from "./Reveal";
+import LazyBg from "./LazyBg";
 import { useStore } from "./StoreProvider";
 
 interface CategoryToysProps {
@@ -20,7 +21,7 @@ export default function CategoryToys({
 
   return (
     <section className="section-shop relative overflow-hidden bg-paper py-14 md:py-20">
-      <div className="shop-bg-layer" aria-hidden="true" />
+      <LazyBg className="shop-bg-layer" src="/images/shop-bg.webp" />
       <div className="shop-bg-scrim" aria-hidden="true" />
       <div className="wrap relative z-10">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

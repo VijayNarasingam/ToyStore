@@ -9,7 +9,7 @@ export default function SiteShell({
 }: {
   children: React.ReactNode;
 }) {
-  const { cartCount, wishlist, openCart, wishlistOpen, searchOpen } = useStore();
+  const { cartCount, wishlist, openCart, wishlistOpen, searchOpen, user } = useStore();
 
   return (
     <>
@@ -23,6 +23,7 @@ export default function SiteShell({
         onOpenCart={openCart}
         onOpenWishlist={wishlistOpen}
         onSearch={searchOpen}
+        user={user}
       />
 
       {children}

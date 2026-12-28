@@ -7,6 +7,7 @@ import type { Product } from "@/lib/products";
 import { CATEGORIES, getCategory, getCategoryCount } from "@/lib/products";
 import ProductCard from "./ProductCard";
 import Reveal from "./Reveal";
+import LazyBg from "./LazyBg";
 
 type SortOption = "featured" | "price-asc" | "price-desc" | "rating-desc";
 
@@ -97,7 +98,7 @@ export default function Shop({
       id="shop"
       className="section-shop relative overflow-hidden bg-paper py-20 md:py-28"
     >
-      <div className="shop-bg-layer" aria-hidden="true" />
+      <LazyBg className="shop-bg-layer" src="/images/shop-bg.webp" />
       <div className="shop-bg-scrim" aria-hidden="true" />
       <div className="wrap relative z-10">
         <Reveal>

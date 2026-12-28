@@ -99,6 +99,7 @@ export default function ProductModal({
           <ProductImage
             product={product}
             priority
+            sizes="(min-width: 768px) 460px, 92vw"
             className="product-modal-img"
             fallbackClassName="product-modal-svg"
           />
