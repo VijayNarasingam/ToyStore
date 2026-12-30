@@ -2,6 +2,7 @@
 
 import Header from "./Header";
 import { SiteFooter } from "./Sections";
+import { usePathname } from "next/navigation";
 import { useStore } from "./StoreProvider";
 
 export default function SiteShell({
@@ -10,6 +11,12 @@ export default function SiteShell({
   children: React.ReactNode;
 }) {
   const { cartCount, wishlist, openCart, wishlistOpen, searchOpen, user } = useStore();
+  const pathname = usePathname();
+
+  // The admin area has its own layout and no customer header or footer.
+  if (pathname === "/admin" || pathname?.startsWith("/admin/")) {
+    return <>{children}</>;
+  }
 
   return (
     <>

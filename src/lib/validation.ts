@@ -52,9 +52,63 @@ export const orderSchema = z.object({
   city: z.string().trim().min(2, "Enter your city.").max(100),
   state: z.string().trim().min(2, "Enter your state.").max(100),
   pincode: z.string().trim().regex(/^[1-9]\d{5}$/, "Enter a 6-digit PIN code."),
-  paymentMethod: z.enum(["cod", "upi", "card"], {
-    message: "Choose a payment method.",
+  paymentMethod: z
+    .enum(["cod", "upi", "card"], { message: "Choose a payment method." })
+    .refine((value) => value === "cod", {
+      message:
+        "UPI and Card payments are coming soon. Choose Cash on Delivery.",
+    }),
+});
+
+export const forgotPasswordSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Enter a valid email address.")
+    .max(254, "Email is too long."),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(20, "This reset link is not valid.").max(200),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters.")
+    .max(72, "Password is too long."),
+});
+
+export const adminOrderActionSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("accept") }),
+  z.object({
+    action: z.literal("reject"),
+    reason: z
+      .string()
+      .trim()
+      .min(3, "Enter a short reason for rejecting the order.")
+      .max(300, "Reason is too long."),
   }),
+  z.object({
+    action: z.literal("status"),
+    status: z.string().min(1, "Choose a status."),
+    note: z.string().trim().max(300, "Note is too long.").optional(),
+  }),
+  z.object({
+    action: z.literal("tracking"),
+    trackingNumber: z
+      .string()
+      .trim()
+      .min(1, "Enter a tracking number.")
+      .max(80, "Tracking number is too long."),
+  }),
+]);
+
+export const adminStockSchema = z.object({
+  productId: z.string().min(1),
+  stock: z
+    .number({ message: "Enter a whole number." })
+    .int("Enter a whole number.")
+    .min(0, "Stock cannot be negative.")
+    .max(100000, "Stock is too large."),
 });
 
 export function firstZodMessage(error: z.ZodError): string {

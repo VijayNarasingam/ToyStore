@@ -2,22 +2,23 @@
 
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import type { Product } from "@/lib/products";
+import type { CategoryId } from "@/lib/products";
 import ProductCard from "./ProductCard";
 import Reveal from "./Reveal";
 import LazyBg from "./LazyBg";
 import { useStore } from "./StoreProvider";
 
 interface CategoryToysProps {
-  products: readonly Product[];
+  categoryId: CategoryId;
   categoryName: string;
 }
 
 export default function CategoryToys({
-  products,
+  categoryId,
   categoryName,
 }: CategoryToysProps) {
-  const { wishlist, addProduct, toggleSaved, openProduct } = useStore();
+  const { products, wishlist, addProduct, toggleSaved, openProduct } = useStore();
+  const categoryProducts = products.filter((product) => product.category === categoryId);
 
   return (
     <section className="section-shop relative overflow-hidden bg-paper py-14 md:py-20">
@@ -36,7 +37,7 @@ export default function CategoryToys({
         </div>
 
         <div className="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {products.map((product, index) => (
+          {categoryProducts.map((product, index) => (
             <Reveal key={product.id} delayMs={index * 60} className="h-full">
               <ProductCard
                 product={product}

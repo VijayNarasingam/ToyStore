@@ -67,8 +67,32 @@ export async function callRoute(
   return { status: response.status, body, cookie, setCookie, headers: response.headers };
 }
 
-/** Removes every user created by the test suite. Child rows cascade. */
+/**
+ * Removes every user created by the test suite. Child rows cascade. Stock
+ * reserved by still-open test orders is returned first, so test orders never
+ * change real stock counts.
+ */
 export async function cleanupTestUsers(): Promise<void> {
+  await db().query(
+    `UPDATE product_stock ps
+     SET stock = ps.stock + x.qty
+     FROM (
+       SELECT oi.product_id, SUM(oi.quantity)::int AS qty
+       FROM order_items oi
+       JOIN orders o ON o.id = oi.order_id
+       JOIN users u ON u.id = o.user_id
+       WHERE u.email LIKE 'test-%@example.test' AND o.stock_returned = false
+       GROUP BY oi.product_id
+     ) x
+     WHERE ps.product_id = x.product_id`,
+  );
+  await db().query(
+    `DELETE FROM admin_audit_log
+     WHERE target_id IN (
+       SELECT o.id FROM orders o JOIN users u ON u.id = o.user_id
+       WHERE u.email LIKE 'test-%@example.test'
+     )`,
+  );
   await db().query("DELETE FROM users WHERE email LIKE 'test-%@example.test'");
   await db().query("DELETE FROM rate_limits WHERE key LIKE '%@example.test%'");
 }

@@ -56,6 +56,7 @@ describe("cart and wishlist persistence", () => {
         id: (signupResult.body as { user: { id: string } }).user.id,
         name: "Test Reload",
         email,
+        role: "customer",
       },
       cart: [
         { productId: "comet-crunch-racer", quantity: 1 },

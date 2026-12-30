@@ -11,16 +11,20 @@ const BCRYPT_ROUNDS = 10;
 const DUMMY_HASH =
   "$2b$10$VX5m/VDzXlRwpqFjNAenzOLQwxEBsPD4gX4s0fLL5vdD3Sji1DZFC";
 
+export type UserRole = "customer" | "owner";
+
 export interface SessionUser {
   id: string;
   name: string;
   email: string;
+  role: UserRole;
 }
 
 interface UserRow {
   id: string;
   name: string;
   email: string;
+  role: UserRole;
 }
 
 export function hashPassword(password: string): Promise<string> {
@@ -71,14 +75,16 @@ export async function findSessionUser(
   }
   await ensureSchema();
   const rows = (await db().query(
-    `SELECT u.id, u.name, u.email
+    `SELECT u.id, u.name, u.email, u.role
      FROM sessions s
      JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = $1 AND s.expires_at > now()`,
     [hashToken(token)],
   )) as UserRow[];
   const row = rows[0];
-  return row ? { id: row.id, name: row.name, email: row.email } : null;
+  return row
+    ? { id: row.id, name: row.name, email: row.email, role: row.role }
+    : null;
 }
 
 export async function deleteSession(token: string | undefined | null): Promise<void> {
@@ -114,6 +120,15 @@ export async function requireUser(request: Request): Promise<SessionUser> {
   const user = await getSessionUser(request);
   if (!user) {
     throw new ApiError(401, "Please log in to continue.");
+  }
+  return user;
+}
+
+/** Admin APIs call this. Customers get 403, guests get 401. */
+export async function requireOwner(request: Request): Promise<SessionUser> {
+  const user = await requireUser(request);
+  if (user.role !== "owner") {
+    throw new ApiError(403, "You do not have permission to use the admin area.");
   }
   return user;
 }

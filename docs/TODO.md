@@ -88,3 +88,75 @@ Status legend: `[x]` = done and checked, `[ ]` = still open.
       DELETE requests from sending the cookie (basic CSRF protection).
 - [x] Server errors must return a generic 500 message and not leak database
       errors or stack traces.
+
+## Payment method (2026-12-28)
+
+- [x] Show UPI, Card and Cash on Delivery at checkout. UPI and Card are shown
+      but disabled with a "Coming soon" label and cannot be selected.
+- [x] Cash on Delivery is the default and required choice. The checkout form
+      validates this on the client.
+- [x] The server rejects UPI and Card orders with HTTP 400 and a clear message.
+- [x] Orders save `payment_method` and `payment_status` (`cod_pending`). No
+      payment gateway is added.
+
+## Stock (2026-12-28)
+
+- [x] Stock lives in the `product_stock` table, seeded from the catalog. The
+      catalog shows live stock through `GET /api/stock` and `StoreProvider`.
+- [x] Out-of-stock toys show "Out of stock" and the add button is disabled.
+- [x] Order placement checks stock and reduces it in one transaction, so two
+      shoppers cannot buy the same last item.
+- [x] Customer cancel, owner reject and return statuses add stock back once.
+
+## Owner admin area (2026-12-28)
+
+- [x] Users have a `role` of `customer` or `owner`. The owner account is made
+      from `OWNER_EMAIL` and `OWNER_PASSWORD` in `.env.local`.
+- [x] `/admin` area with dashboard (today's orders, sales, pending), orders
+      list with filters, order detail with accept, reject with reason, status
+      update and tracking number, stock page, customers page and audit log.
+- [x] Every admin page and API checks the owner role on the server. Guests get
+      401 on APIs and go to login on pages. Customers get 403.
+- [x] No admin link shows in the customer header.
+- [x] `admin_audit_log` records owner actions on orders and stock.
+
+## Order status (2026-12-28)
+
+- [x] Status flow: placed → accepted → packed → shipped → out_for_delivery →
+      delivered, plus cancelled and returned.
+- [x] Customer order history has a status badge, a timeline and the tracking
+      number.
+- [x] Customers can cancel only while the order is `placed`. The cancel button
+      shows on `/account` and calls `POST /api/orders/[id]/cancel`.
+- [x] Rejected or cancelled orders return stock once.
+
+## Forgot password (2026-12-28)
+
+- [x] `/forgot-password` and `/reset-password` pages exist.
+- [x] Reset tokens are stored as SHA-256 hashes in `password_reset_tokens`,
+      work for 30 minutes and work only once.
+- [x] A reset ends all old sessions for that user.
+- [x] There is no email service yet. In development and test only, the reset
+      link is shown on screen. Production responses never include the token.
+      Email delivery is still needed later.
+
+## Delivery address
+
+- [x] Orders save the delivery address from the checkout address form.
+
+## Legal pages (2026-12-28)
+
+- [x] `/privacy`, `/terms`, `/refund-policy` and `/shipping` pages exist with
+      short plain placeholder text marked "Draft for Kira to review".
+- [x] Footer links point to the four legal pages.
+
+## Docs and tests (2026-12-28)
+
+- [x] `docs/ADMIN.md` covers the admin URL, env var names, login steps and
+      how to accept orders.
+- [x] README covers the new pages, API routes, tables, env vars and the
+      payment rule.
+- [x] Tests cover payment blocking, stock reduce, no oversell with two users,
+      admin 401/403, status transitions, tracking, cancel returns stock and
+      forgot-password tokens.
+- [x] Tests clean up test users, test orders and test audit rows.

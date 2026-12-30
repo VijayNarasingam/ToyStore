@@ -54,25 +54,39 @@ export interface PaymentOption {
   id: PaymentMethod;
   label: string;
   description: string;
+  available: boolean;
 }
 
+/** Only Cash on Delivery is available. UPI and Card are shown but blocked. */
 export const PAYMENT_METHODS: readonly PaymentOption[] = [
   {
     id: "cod",
     label: "Cash on Delivery",
     description: "Pay in cash when your toys arrive.",
+    available: true,
   },
   {
     id: "upi",
-    label: "UPI on delivery",
-    description: "Scan a UPI code at your door with any UPI app.",
+    label: "UPI",
+    description: "Coming soon.",
+    available: false,
   },
   {
     id: "card",
-    label: "Card on delivery",
-    description: "Pay by card on the delivery machine. No card details needed here.",
+    label: "Card",
+    description: "Coming soon.",
+    available: false,
   },
 ];
+
+export const DEFAULT_PAYMENT_METHOD: PaymentMethod = "cod";
+
+export function isPaymentAvailable(method: string): boolean {
+  return method === "cod";
+}
+
+export const UNAVAILABLE_PAYMENT_MESSAGE =
+  "UPI and Card payments are coming soon. Choose Cash on Delivery.";
 
 export interface CheckoutFormValues {
   name: string;
@@ -135,6 +149,8 @@ export function validateCheckoutForm(
 
   if (!isPaymentMethod(values.paymentMethod)) {
     errors.paymentMethod = "Choose a payment method.";
+  } else if (!isPaymentAvailable(values.paymentMethod)) {
+    errors.paymentMethod = UNAVAILABLE_PAYMENT_MESSAGE;
   }
 
   return errors;

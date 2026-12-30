@@ -22,10 +22,17 @@ const valid: CheckoutFormValues = {
 };
 
 describe("validateCheckoutForm", () => {
-  it("accepts a complete checkout form", () => {
+  it("accepts a complete checkout form with Cash on Delivery", () => {
     expect(validateCheckoutForm(valid)).toEqual({});
-    expect(validateCheckoutForm({ ...valid, paymentMethod: "upi" })).toEqual({});
-    expect(validateCheckoutForm({ ...valid, paymentMethod: "card" })).toEqual({});
+  });
+
+  it("blocks UPI and Card with a coming soon message", () => {
+    expect(validateCheckoutForm({ ...valid, paymentMethod: "upi" })).toEqual({
+      paymentMethod: "UPI and Card payments are coming soon. Choose Cash on Delivery.",
+    });
+    expect(validateCheckoutForm({ ...valid, paymentMethod: "card" })).toEqual({
+      paymentMethod: "UPI and Card payments are coming soon. Choose Cash on Delivery.",
+    });
   });
 
   it("reports every empty field at once", () => {
@@ -100,11 +107,16 @@ describe("checkout helpers", () => {
     expect(normalizeIndianPhone("12345")).toBeNull();
   });
 
-  it("lists the three delivery payment methods", () => {
+  it("lists the three payment methods and marks only Cash on Delivery as available", () => {
     expect(PAYMENT_METHODS.map((option) => option.id)).toEqual([
       "cod",
       "upi",
       "card",
+    ]);
+    expect(PAYMENT_METHODS.map((option) => option.available)).toEqual([
+      true,
+      false,
+      false,
     ]);
   });
 

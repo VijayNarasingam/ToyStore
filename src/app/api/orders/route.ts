@@ -35,7 +35,7 @@ export async function POST(request: Request) {
 
     const values = {
       ...parsed.data,
-      paymentMethod: parsed.data.paymentMethod as "cod" | "upi" | "card" | "",
+      paymentMethod: parsed.data.paymentMethod,
     };
     const errors = validateCheckoutForm(values);
     const firstInvalid = firstInvalidFormField(errors);

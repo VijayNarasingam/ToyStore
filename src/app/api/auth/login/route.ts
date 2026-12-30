@@ -1,6 +1,7 @@
 import { ApiError, readJson, handleRouteError, clientIp } from "@/lib/api";
 import { createSession, sessionCookie, verifyLogin } from "@/lib/auth";
 import { db, ensureSchema } from "@/lib/db";
+import { ensureOwnerAccount } from "@/lib/owner";
 import {
   enforceRateLimits,
   rateLimitKey,
@@ -13,6 +14,7 @@ import { firstZodMessage, loginSchema } from "@/lib/validation";
 export async function POST(request: Request) {
   try {
     await ensureSchema();
+    await ensureOwnerAccount();
     const ip = clientIp(request);
     await enforceRateLimits([
       { key: rateLimitKey("login:ip", ip), ...RATE_LIMITS.loginIp },
@@ -29,9 +31,15 @@ export async function POST(request: Request) {
     await enforceRateLimits([{ key: emailKey, ...RATE_LIMITS.loginEmail }]);
 
     const rows = (await db().query(
-      "SELECT id, name, email, password_hash FROM users WHERE email = $1",
+      "SELECT id, name, email, role, password_hash FROM users WHERE email = $1",
       [email],
-    )) as { id: string; name: string; email: string; password_hash: string }[];
+    )) as {
+      id: string;
+      name: string;
+      email: string;
+      role: string;
+      password_hash: string;
+    }[];
 
     const row = rows[0];
     const valid = await verifyLogin(password, row?.password_hash ?? null);
@@ -50,7 +58,7 @@ export async function POST(request: Request) {
 
     return Response.json(
       {
-        user: { id: row.id, name: row.name, email: row.email },
+        user: { id: row.id, name: row.name, email: row.email, role: row.role },
         cart,
         wishlist,
       },

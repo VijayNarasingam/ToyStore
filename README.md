@@ -17,7 +17,12 @@ ToyBox is a playful, responsive toy store web app. It is built from scratch for 
 - **Accessible and mobile friendly:** keyboard-friendly controls, focus styles, labels on icon buttons, native dialogs, live status messages, and reduced-motion support.
 - **Accounts:** sign up, log in and log out. Passwords are hashed with bcrypt and sessions live in Neon Postgres behind an `httpOnly`, `secure`, `sameSite=lax` cookie.
 - **Per-user data:** the bag, wishlist and orders are saved in Neon for the logged-in user. Guests can browse and keep a temporary bag; it merges into the account on login.
-- **Demo checkout:** orders are saved to the logged-in user's account, but no real payment is taken and nothing ships.
+- **Checkout:** orders are saved to the logged-in user's account with the delivery address. Cash on Delivery is the only payment method. UPI and Card are shown but disabled with "Coming soon", and the server rejects them.
+- **Stock:** stock lives in Neon. Orders reduce it in one transaction, and cancelled, rejected or returned orders add it back.
+- **Order status:** placed, accepted, packed, shipped, out for delivery, delivered, cancelled and returned. The account page shows a timeline, a tracking number and a cancel button while the order is placed.
+- **Owner admin area:** `/admin` for the owner. Dashboard, orders with filters, order detail (accept, reject with reason, status, tracking), stock editor, customers and audit log. Guests get 401 and customers get 403.
+- **Forgot password:** `/forgot-password` and `/reset-password` with a single-use token that expires in 30 minutes.
+- **Legal pages:** `/privacy`, `/terms`, `/refund-policy`, `/shipping` (draft placeholders for Kira to review).
 
 ## Tech stack
 
@@ -51,13 +56,20 @@ npm start       # Serve the production build
 ## Accounts and data
 
 - Signup, login, logout and account pages: `/signup`, `/login`, `/logout`, `/account`.
-- Auth API: `POST /api/auth/signup`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`.
+- Forgot password pages: `/forgot-password`, `/reset-password`.
+- Owner admin pages: `/admin`, `/admin/orders`, `/admin/orders/[id]`, `/admin/stock`, `/admin/customers`, `/admin/audit`. See `docs/ADMIN.md`.
+- Auth API: `POST /api/auth/signup`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`.
 - Data API (all require the session cookie, never a client-sent user id):
   - `GET` / `PUT` / `DELETE /api/cart`
   - `GET` / `PUT /api/wishlist`
   - `GET` / `POST /api/orders`
-- The database tables are created on first use (`src/lib/db.ts`): `users`, `sessions`, `cart_items`, `wishlist_items`, `orders`, `order_items`, `rate_limits`.
-- Set `DATABASE_URL` in `.env.local` (gitignored).
+  - `POST /api/orders/[id]/cancel` (only while the order is `placed`)
+- Public stock: `GET /api/stock`.
+- Admin API (owner only; guests get 401, customers get 403): `GET /api/admin/overview`, `GET /api/admin/orders`, `GET` / `PATCH /api/admin/orders/[id]`, `GET` / `PUT /api/admin/stock`, `GET /api/admin/customers`, `GET /api/admin/audit`.
+- The database tables are created on first use (`src/lib/db.ts`): `users`, `sessions`, `cart_items`, `wishlist_items`, `orders`, `order_items`, `rate_limits`, `product_stock`, `order_status_history`, `password_reset_tokens`, `admin_audit_log`.
+- Set these names in `.env.local` (gitignored): `DATABASE_URL`, `OWNER_EMAIL`, `OWNER_PASSWORD`. Never commit the values.
+- The owner account is created or updated on the next login from `OWNER_EMAIL` and `OWNER_PASSWORD`. Log in at `/login` and the owner goes to `/admin`.
+- Forgot password has no email service yet. In development only, the reset link is shown on the page. Production responses do not include the token. Email delivery is needed later.
 
 ## Rate limits
 
@@ -79,6 +91,9 @@ Limits use a Postgres counter table with a fixed window. Over the limit, the API
 - `src/lib/data-isolation.test.ts`: user A cannot read or change user B's cart, wishlist or orders; guests get 401.
 - `src/lib/rate-limit.test.ts`: login, signup and write limits return 429.
 - `src/lib/cart-persistence.test.ts`: cart and wishlist survive a page reload and a new login.
+- `src/lib/orders.test.ts`: UPI and Card orders are rejected, stock goes down on order, two users cannot buy the last item, and customer cancel returns stock.
+- `src/lib/admin.test.ts`: admin APIs return 401 for guests and 403 for customers; owner login, status transitions, tracking, reject, stock edit, filters and audit rows work.
+- `src/lib/password-reset.test.ts`: the token is stored as a hash, expires in 30 minutes, works once, ends old sessions and is not returned for unknown emails.
 
 `src/lib/cart.test.ts` covers the pure cart logic in `src/lib/cart.ts`:
 
@@ -115,5 +130,5 @@ src/
 ## Notes
 
 - The store is called **ToyBox** in the interface. It is the demo store for the ToyStore project.
-- The checkout is a front-end demo only. It stores the order summary in local component state and clears the bag after confirmation.
+- Checkout saves orders in Neon. Cash on Delivery is the only payment method now; UPI and Card are coming soon.
 - No copyrighted toy brands, logos, or images are used.

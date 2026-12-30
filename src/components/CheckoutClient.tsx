@@ -3,10 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
-import type { Product } from "@/lib/products";
-import { formatINR, getCategory, PRODUCTS } from "@/lib/products";
+import { formatINR, getCategory } from "@/lib/products";
 import type { CartSummary } from "@/lib/cart";
 import {
+  DEFAULT_PAYMENT_METHOD,
   firstInvalidFormField,
   PAYMENT_METHODS,
   validateCheckoutForm,
@@ -36,10 +36,6 @@ interface OrderSnapshot {
   summary: CartSummary;
 }
 
-const PRODUCTS_LOOKUP = new Map<string, Product>(
-  PRODUCTS.map((product) => [product.id, product]),
-);
-
 const EMPTY_FORM: CheckoutFormValues = {
   name: "",
   phone: "",
@@ -47,11 +43,20 @@ const EMPTY_FORM: CheckoutFormValues = {
   city: "",
   state: "",
   pincode: "",
-  paymentMethod: "",
+  paymentMethod: DEFAULT_PAYMENT_METHOD,
 };
 
 export default function CheckoutClient() {
-  const { cart, cartSummary, clearAll, user, authReady, flushCart } = useStore();
+  const {
+    products,
+    refreshStock,
+    cart,
+    cartSummary,
+    clearAll,
+    user,
+    authReady,
+    flushCart,
+  } = useStore();
   const [form, setForm] = useState<CheckoutFormValues>(EMPTY_FORM);
   const [errors, setErrors] = useState<CheckoutFormErrors>({});
   const [order, setOrder] = useState<OrderSnapshot | null>(null);
@@ -59,7 +64,7 @@ export default function CheckoutClient() {
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const lines = cart.flatMap((line) => {
-    const product = PRODUCTS_LOOKUP.get(line.productId);
+    const product = products.find((item) => item.id === line.productId);
     return product ? [{ product, quantity: line.quantity }] : [];
   });
 
@@ -122,6 +127,7 @@ export default function CheckoutClient() {
 
       setOrder(data.order as OrderSnapshot);
       clearAll();
+      void refreshStock();
     } catch {
       setSubmitError("Could not reach the server. Check your connection and try again.");
     } finally {
@@ -148,8 +154,7 @@ export default function CheckoutClient() {
               </h1>
               <p className="mt-3 max-w-md text-sm leading-relaxed text-ink/65">
                 Thanks, {order.name.split(" ")[0]}. We have your order details.
-                This is a demo store, so no payment was taken and nothing will
-                ship.
+                Pay cash when your order arrives.
               </p>
             </div>
 
@@ -327,8 +332,7 @@ export default function CheckoutClient() {
               <h1 className="section-title mt-3">Checkout</h1>
             </div>
             <p className="max-w-sm text-sm leading-relaxed text-ink/70 sm:text-right">
-              Enter your delivery details and pick how you want to pay on
-              delivery. This is a demo store.
+              Enter your delivery details and check how you want to pay.
             </p>
           </div>
         </div>
@@ -508,11 +512,17 @@ export default function CheckoutClient() {
               <div className="mt-4 grid gap-3">
                 {PAYMENT_METHODS.map((option, index) => {
                   const active = form.paymentMethod === option.id;
+                  const disabled = !option.available;
                   return (
                     <label
                       key={option.id}
-                      className={`flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-ink px-4 py-3.5 transition-colors ${
-                        active ? "bg-sun/60" : "bg-paper hover:bg-sun/25"
+                      aria-disabled={disabled ? true : undefined}
+                      className={`flex items-start gap-3 rounded-2xl border-2 px-4 py-3.5 transition-colors ${
+                        disabled
+                          ? "cursor-not-allowed border-ink/25 bg-ink/5 text-ink/45"
+                          : active
+                            ? "cursor-pointer border-ink bg-sun/60"
+                            : "cursor-pointer border-ink bg-paper hover:bg-sun/25"
                       }`}
                     >
                       <input
@@ -521,14 +531,22 @@ export default function CheckoutClient() {
                         name="paymentMethod"
                         value={option.id}
                         checked={active}
+                        disabled={disabled}
                         onChange={() => updateField("paymentMethod", option.id)}
                         className="mt-1 h-4 w-4 accent-[var(--ink)]"
                       />
-                      <span>
-                        <span className="block font-display text-base font-bold tracking-[-0.02em]">
-                          {option.label}
+                      <span className="flex-1">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className="font-display text-base font-bold tracking-[-0.02em]">
+                            {option.label}
+                          </span>
+                          {disabled && (
+                            <span className="rounded-full border border-ink/25 px-2 py-0.5 font-mono text-[0.6rem] font-bold uppercase tracking-[0.1em]">
+                              Coming soon
+                            </span>
+                          )}
                         </span>
-                        <span className="mt-0.5 block text-sm text-ink/65">
+                        <span className="mt-0.5 block text-sm">
                           {option.description}
                         </span>
                       </span>
@@ -545,8 +563,8 @@ export default function CheckoutClient() {
 
             <p className="flex items-start gap-2 text-xs leading-relaxed text-ink/55">
               <ShieldCheck size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
-              This is a demo checkout. No payment is taken, no card details are
-              needed, and nothing will be shipped.
+              Only Cash on Delivery is available now. UPI and Card payments are
+              coming soon. No card details are needed.
             </p>
           </div>
 

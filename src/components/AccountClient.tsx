@@ -5,21 +5,57 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, LogOut, Package } from "lucide-react";
 import { formatINR } from "@/lib/products";
+import {
+  canCustomerCancel,
+  DELIVERY_FLOW,
+  ORDER_STATUS_LABELS,
+  type OrderStatus,
+} from "@/lib/order-status";
 import { useStore } from "./StoreProvider";
+
+interface TimelineEntry {
+  status: OrderStatus;
+  note: string | null;
+  createdAt: string;
+}
 
 interface AccountOrder {
   id: string;
   createdAt: string;
   paymentMethod: string;
+  status: OrderStatus;
+  trackingNumber: string | null;
+  cancelReason: string | null;
   items: { productId: string; name: string; quantity: number; lineTotal: number }[];
   summary: { itemCount: number; total: number };
+  timeline: TimelineEntry[];
 }
 
 const PAYMENT_LABELS: Record<string, string> = {
   cod: "Cash on Delivery",
-  upi: "UPI on delivery",
-  card: "Card on delivery",
+  upi: "UPI",
+  card: "Card",
 };
+
+function formatDate(value: string): string {
+  return new Date(value).toLocaleString("en-IN", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function statusTone(status: OrderStatus): string {
+  if (status === "cancelled" || status === "returned") {
+    return "bg-coral/15 text-[#9E3315]";
+  }
+  if (status === "delivered") {
+    return "bg-mint/60 text-ink";
+  }
+  return "bg-sun/60 text-ink";
+}
 
 export default function AccountClient() {
   const router = useRouter();
@@ -30,6 +66,8 @@ export default function AccountClient() {
     error: string | null;
   } | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!authReady || !user) {
@@ -41,7 +79,7 @@ export default function AccountClient() {
 
     const load = async () => {
       try {
-        const response = await fetch("/api/orders");
+        const response = await fetch("/api/orders", { cache: "no-store" });
         if (cancelled) {
           return;
         }
@@ -91,6 +129,39 @@ export default function AccountClient() {
     await logout();
     router.push("/");
     router.refresh();
+  };
+
+  const handleCancel = async (orderId: string) => {
+    if (cancellingId) {
+      return;
+    }
+    setActionError(null);
+    setCancellingId(orderId);
+    try {
+      const response = await fetch(`/api/orders/${encodeURIComponent(orderId)}/cancel`, {
+        method: "POST",
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        setActionError(data?.error ?? "Could not cancel this order. Please try again.");
+        return;
+      }
+      const updated = data.order as AccountOrder;
+      setResult((previous) =>
+        previous
+          ? {
+              ...previous,
+              orders: previous.orders.map((order) =>
+                order.id === updated.id ? updated : order,
+              ),
+            }
+          : previous,
+      );
+    } catch {
+      setActionError("Could not reach the server. Check your connection and try again.");
+    } finally {
+      setCancellingId(null);
+    }
   };
 
   if (!authReady) {
@@ -154,6 +225,15 @@ export default function AccountClient() {
           Your orders
         </h2>
 
+        {actionError && (
+          <p
+            role="alert"
+            className="mt-4 max-w-xl rounded-2xl border-2 border-ink bg-coral/15 px-4 py-3 text-sm font-semibold text-[#9E3315]"
+          >
+            {actionError}
+          </p>
+        )}
+
         {loading && (
           <p className="mt-4 text-sm text-ink/60">Loading your orders…</p>
         )}
@@ -180,49 +260,137 @@ export default function AccountClient() {
 
         {!loading && orders.length > 0 && (
           <ul className="mt-5 grid gap-5 lg:grid-cols-2">
-            {orders.map((order) => (
-              <li
-                key={order.id}
-                className="rounded-[26px] border-2 border-ink bg-cream p-5 shadow-[4px_4px_0_var(--ink)] sm:p-6"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="eyebrow text-ink/50">Order</p>
-                    <p className="mt-1 font-mono text-lg font-bold">{order.id}</p>
-                    <p className="mt-1 text-xs text-ink/55">
-                      {new Date(order.createdAt).toLocaleDateString("en-IN", {
-                        year: "numeric",
-                        month: "short",
-                        day: "numeric",
-                      })}{" "}
-                      · {PAYMENT_LABELS[order.paymentMethod] ?? order.paymentMethod}
-                    </p>
-                  </div>
-                  <p className="font-mono text-xl font-bold">
-                    {formatINR(order.summary.total)}
-                  </p>
-                </div>
+            {orders.map((order) => {
+              const status = order.status ?? "placed";
+              const timeline =
+                order.timeline && order.timeline.length > 0
+                  ? order.timeline
+                  : [
+                      {
+                        status,
+                        note: null,
+                        createdAt: order.createdAt,
+                      },
+                    ];
+              const reachable = new Set(timeline.map((entry) => entry.status));
+              const showFlow =
+                status !== "cancelled" && status !== "returned";
 
-                <ul className="mt-4 divide-y-2 divide-dashed divide-ink/15 border-t-2 border-ink pt-2">
-                  {order.items.map((item) => (
-                    <li
-                      key={item.productId}
-                      className="flex items-start justify-between gap-3 py-2 text-sm"
+              return (
+                <li
+                  key={order.id}
+                  className="rounded-[26px] border-2 border-ink bg-cream p-5 shadow-[4px_4px_0_var(--ink)] sm:p-6"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="eyebrow text-ink/50">Order</p>
+                      <p className="mt-1 font-mono text-lg font-bold">{order.id}</p>
+                      <p className="mt-1 text-xs text-ink/55">
+                        {new Date(order.createdAt).toLocaleDateString("en-IN", {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        })}{" "}
+                        · {PAYMENT_LABELS[order.paymentMethod] ?? order.paymentMethod}
+                      </p>
+                    </div>
+                    <div className="flex flex-col items-end gap-2">
+                      <p className="font-mono text-xl font-bold">
+                        {formatINR(order.summary.total)}
+                      </p>
+                      <span
+                        className={`rounded-full border border-ink/20 px-2.5 py-1 text-xs font-bold ${statusTone(status)}`}
+                      >
+                        {ORDER_STATUS_LABELS[status] ?? status}
+                      </span>
+                    </div>
+                  </div>
+
+                  <ul className="mt-4 divide-y-2 divide-dashed divide-ink/15 border-t-2 border-ink pt-2">
+                    {order.items.map((item) => (
+                      <li
+                        key={item.productId}
+                        className="flex items-start justify-between gap-3 py-2 text-sm"
+                      >
+                        <span className="font-medium">
+                          <span className="font-mono text-xs font-bold text-ink/50">
+                            {item.quantity}×
+                          </span>{" "}
+                          {item.name}
+                        </span>
+                        <span className="font-mono font-bold">
+                          {formatINR(item.lineTotal)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {order.trackingNumber && (
+                    <p className="mt-3 rounded-2xl border-2 border-ink bg-sun/35 px-3.5 py-2.5 text-sm">
+                      <span className="eyebrow block text-ink/55">Tracking number</span>
+                      <span className="mt-1 block font-mono font-bold">
+                        {order.trackingNumber}
+                      </span>
+                    </p>
+                  )}
+
+                  {order.cancelReason && (
+                    <p className="mt-3 text-sm text-ink/70">
+                      <span className="font-bold">Reason:</span> {order.cancelReason}
+                    </p>
+                  )}
+
+                  <div className="mt-4 border-t-2 border-dashed border-ink/20 pt-4">
+                    <p className="eyebrow text-ink/50">Order status</p>
+                    {showFlow && (
+                      <ol className="mt-2 flex flex-wrap gap-1.5 text-[0.68rem] font-bold">
+                        {DELIVERY_FLOW.map((step) => {
+                          const done = reachable.has(step);
+                          return (
+                            <li
+                              key={step}
+                              className={`rounded-full border px-2 py-1 ${
+                                done
+                                  ? "border-ink bg-sun/60 text-ink"
+                                  : "border-ink/20 text-ink/40"
+                              }`}
+                            >
+                              {ORDER_STATUS_LABELS[step]}
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    )}
+                    <ol className="mt-3 space-y-2 border-l-2 border-ink/20 pl-3">
+                      {timeline.map((entry, index) => (
+                        <li key={`${entry.status}-${index}`} className="text-sm">
+                          <span className="font-bold">
+                            {ORDER_STATUS_LABELS[entry.status] ?? entry.status}
+                          </span>
+                          <span className="block text-xs text-ink/55">
+                            {formatDate(entry.createdAt)}
+                            {entry.note ? ` · ${entry.note}` : ""}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+
+                  {canCustomerCancel(status) && (
+                    <button
+                      type="button"
+                      className="btn btn-outline mt-4 w-full"
+                      onClick={() => handleCancel(order.id)}
+                      disabled={cancellingId === order.id}
                     >
-                      <span className="font-medium">
-                        <span className="font-mono text-xs font-bold text-ink/50">
-                          {item.quantity}×
-                        </span>{" "}
-                        {item.name}
-                      </span>
-                      <span className="font-mono font-bold">
-                        {formatINR(item.lineTotal)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
+                      {cancellingId === order.id
+                        ? "Cancelling…"
+                        : "Cancel this order"}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

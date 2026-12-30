@@ -35,15 +35,22 @@ interface ToastState {
   message: string;
 }
 
+export type UserRole = "customer" | "owner";
+
 export interface SessionUser {
   id: string;
   name: string;
   email: string;
+  role: UserRole;
 }
 
-export type AuthResult = { ok: true } | { ok: false; error: string };
+export type AuthResult =
+  | { ok: true; role: UserRole }
+  | { ok: false; error: string };
 
 interface StoreContextValue {
+  products: Product[];
+  refreshStock: () => Promise<void>;
   cart: CartLine[];
   wishlist: string[];
   cartCount: number;
@@ -85,25 +92,77 @@ export default function StoreProvider({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [stockMap, setStockMap] = useState<Record<string, number>>({});
+  const products = useMemo<Product[]>(
+    () =>
+      PRODUCTS.map((product) =>
+        typeof stockMap[product.id] === "number"
+          ? { ...product, stock: stockMap[product.id] }
+          : product,
+      ),
+    [stockMap],
+  );
   const [cart, setCart] = useState<CartLine[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [user, setUser] = useState<SessionUser | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [savedOnly, setSavedOnly] = useState(false);
-  const [selected, setSelected] = useState<{ product: Product; path: string } | null>(null);
+  const [selected, setSelected] = useState<{ productId: string; path: string } | null>(null);
   const [cartOpenPath, setCartOpenPath] = useState<string | null>(null);
-  const selectedProduct = selected && selected.path === pathname ? selected.product : null;
+  const selectedProduct =
+    selected && selected.path === pathname
+      ? (products.find((item) => item.id === selected.productId) ?? null)
+      : null;
   const cartOpen = cartOpenPath === pathname;
   const [toast, setToast] = useState<ToastState | null>(null);
 
   const cartCount = countItems(cart);
   const cartSummary = useMemo(
-    () => getCartSummary(cart, PRODUCTS),
-    [cart],
+    () => getCartSummary(cart, products),
+    [cart, products],
   );
 
   const notify = useCallback((message: string) => {
     setToast({ id: Date.now() + Math.random(), message });
+  }, []);
+
+  const refreshStock = useCallback(async () => {
+    try {
+      const response = await fetch("/api/stock", { cache: "no-store" });
+      if (!response.ok) {
+        return;
+      }
+      const data = (await response.json()) as { stock?: Record<string, number> };
+      if (data.stock && typeof data.stock === "object") {
+        setStockMap(data.stock);
+      }
+    } catch {
+      // Keep the catalog stock when the server cannot be reached.
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadStock = async () => {
+      try {
+        const response = await fetch("/api/stock", { cache: "no-store" });
+        if (!response.ok || cancelled) {
+          return;
+        }
+        const data = (await response.json()) as { stock?: Record<string, number> };
+        if (!cancelled && data.stock && typeof data.stock === "object") {
+          setStockMap(data.stock);
+        }
+      } catch {
+        // Keep the catalog stock when the server cannot be reached.
+      }
+    };
+
+    void loadStock();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -243,7 +302,7 @@ export default function StoreProvider({
 
   const toggleSaved = useCallback(
     (productId: string) => {
-      const product = PRODUCTS.find((item) => item.id === productId);
+      const product = products.find((item) => item.id === productId);
       const wasSaved = wishlist.includes(productId);
       const next = wasSaved
         ? wishlist.filter((id) => id !== productId)
@@ -258,13 +317,18 @@ export default function StoreProvider({
           : `${product?.name ?? "Toy"} saved to your wishlist.`,
       );
     },
-    [notify, syncWishlist, user, wishlist],
+    [notify, products, syncWishlist, user, wishlist],
   );
 
   const addProduct = useCallback(
     (product: Product, quantity = 1) => {
       const inBag = cart.find((line) => line.productId === product.id)?.quantity ?? 0;
       const limit = getMaxQuantity(product.stock);
+
+      if (limit <= 0) {
+        notify(`${product.name} is out of stock right now.`);
+        return;
+      }
 
       if (inBag >= limit) {
         notify(
@@ -289,7 +353,7 @@ export default function StoreProvider({
 
   const changeQuantity = useCallback(
     (productId: string, quantity: number) => {
-      const product = PRODUCTS.find((item) => item.id === productId);
+      const product = products.find((item) => item.id === productId);
       if (!product) {
         return;
       }
@@ -297,7 +361,7 @@ export default function StoreProvider({
       setCart(next);
       void syncCart(next, user);
     },
-    [cart, syncCart, user],
+    [cart, products, syncCart, user],
   );
 
   const removeItem = useCallback(
@@ -347,14 +411,15 @@ export default function StoreProvider({
         // Merge the guest bag and wishlist into the account.
         let mergedCart = serverCart;
         for (const line of cart) {
-          const product = PRODUCTS.find((item) => item.id === line.productId);
+          const product = products.find((item) => item.id === line.productId);
           if (product) {
             mergedCart = addToCart(mergedCart, line.productId, line.quantity, product.stock);
           }
         }
         const mergedWishlist = Array.from(new Set([...serverWishlist, ...wishlist]));
 
-        setUser(data.user as SessionUser);
+        const sessionUser = data.user as SessionUser;
+        setUser(sessionUser);
         setCart(mergedCart);
         setWishlist(mergedWishlist);
 
@@ -375,7 +440,7 @@ export default function StoreProvider({
           // The in-memory cart still works; changes retry on the next edit.
         }
 
-        return { ok: true };
+        return { ok: true, role: sessionUser.role === "owner" ? "owner" : "customer" };
       } catch {
         return {
           ok: false,
@@ -383,7 +448,7 @@ export default function StoreProvider({
         };
       }
     },
-    [cart, wishlist],
+    [cart, products, wishlist],
   );
 
   const login = useCallback(
@@ -417,7 +482,7 @@ export default function StoreProvider({
 
   const openProduct = useCallback(
     (product: Product) => {
-      setSelected({ product, path: pathname });
+      setSelected({ productId: product.id, path: pathname });
     },
     [pathname],
   );
@@ -427,6 +492,8 @@ export default function StoreProvider({
     : 0;
 
   const value: StoreContextValue = {
+    products,
+    refreshStock,
     cart,
     wishlist,
     cartCount,
@@ -470,7 +537,7 @@ export default function StoreProvider({
       {cartOpen && (
         <CartDrawer
           cart={cart}
-          products={PRODUCTS}
+          products={products}
           summary={cartSummary}
           onClose={() => setCartOpenPath(null)}
           onChangeQuantity={changeQuantity}

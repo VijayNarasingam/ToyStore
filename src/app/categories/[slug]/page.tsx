@@ -80,7 +80,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
         </div>
       </section>
 
-      <CategoryToys products={products} categoryName={category.name} />
+      <CategoryToys categoryId={category.id} categoryName={category.name} />
     </main>
   );
 }

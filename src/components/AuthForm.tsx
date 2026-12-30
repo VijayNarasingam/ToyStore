@@ -60,7 +60,9 @@ export default function AuthForm({ mode }: AuthFormProps) {
       return;
     }
 
-    router.push(nextPath);
+    const destination =
+      result.role === "owner" && nextPath === "/" ? "/admin" : nextPath;
+    router.push(destination);
     router.refresh();
   };
 
@@ -170,6 +172,16 @@ export default function AuthForm({ mode }: AuthFormProps) {
             {isSignup && (
               <p className="mt-2 text-xs text-ink/55">
                 Use 8 or more characters. Passwords are stored only as a secure hash.
+              </p>
+            )}
+            {!isSignup && (
+              <p className="mt-2 text-right text-xs">
+                <Link
+                  href="/forgot-password"
+                  className="font-bold underline decoration-2 underline-offset-4 hover:text-cobalt"
+                >
+                  Forgot password?
+                </Link>
               </p>
             )}
           </div>

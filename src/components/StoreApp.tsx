@@ -1,11 +1,7 @@
 "use client";
 
 import type { Product } from "@/lib/products";
-import {
-  BESTSELLER_IDS,
-  FEATURED_IDS,
-  PRODUCTS,
-} from "@/lib/products";
+import { BESTSELLER_IDS, FEATURED_IDS } from "@/lib/products";
 import {
   BestsellersSection,
   FeaturedSection,
@@ -17,16 +13,9 @@ import Shop from "./Shop";
 import Hero from "./Hero";
 import { useStore } from "./StoreProvider";
 
-const FEATURED_PRODUCTS = FEATURED_IDS.map((id) =>
-  PRODUCTS.find((product) => product.id === id),
-).filter((product): product is Product => product !== undefined);
-
-const BESTSELLER_PRODUCTS = BESTSELLER_IDS.map((id) =>
-  PRODUCTS.find((product) => product.id === id),
-).filter((product): product is Product => product !== undefined);
-
 export default function StoreApp() {
   const {
+    products,
     wishlist,
     savedOnly,
     setSavedOnly,
@@ -36,12 +25,20 @@ export default function StoreApp() {
     shopAll,
   } = useStore();
 
+  const featuredProducts = FEATURED_IDS.map((id) =>
+    products.find((product) => product.id === id),
+  ).filter((product): product is Product => product !== undefined);
+
+  const bestsellerProducts = BESTSELLER_IDS.map((id) =>
+    products.find((product) => product.id === id),
+  ).filter((product): product is Product => product !== undefined);
+
   return (
     <main id="main-content">
       <Hero onShopAll={shopAll} />
       <TrustBar />
       <FeaturedSection
-        products={FEATURED_PRODUCTS}
+        products={featuredProducts}
         wishlist={wishlist}
         onToggleSaved={toggleSaved}
         onOpen={openProduct}
@@ -50,7 +47,7 @@ export default function StoreApp() {
       />
       <OffersSection onShopAll={shopAll} />
       <BestsellersSection
-        products={BESTSELLER_PRODUCTS}
+        products={bestsellerProducts}
         wishlist={wishlist}
         onToggleSaved={toggleSaved}
         onOpen={openProduct}
@@ -58,7 +55,7 @@ export default function StoreApp() {
         onShopAll={shopAll}
       />
       <Shop
-        products={PRODUCTS}
+        products={products}
         wishlist={wishlist}
         savedOnly={savedOnly}
         onSavedOnlyChange={setSavedOnly}

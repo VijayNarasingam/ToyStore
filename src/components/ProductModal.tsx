@@ -145,9 +145,11 @@ export default function ProductModal({
                 }`}
                 aria-hidden="true"
               />
-              {product.stock <= 10
-                ? `Only ${product.stock} left in stock`
-                : `In stock (${product.stock} ready to ship)`}
+              {product.stock <= 0
+                ? "Out of stock"
+                : product.stock <= 10
+                  ? `Only ${product.stock} left in stock`
+                  : `In stock (${product.stock} ready to ship)`}
             </span>
           </div>
 
@@ -221,7 +223,9 @@ export default function ProductModal({
                 requestClose();
               }}
             >
-              {addDisabled ? (
+              {product.stock <= 0 ? (
+                "Out of stock"
+              ) : addDisabled ? (
                 "Bag limit reached"
               ) : (
                 <>

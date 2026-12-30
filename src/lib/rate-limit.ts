@@ -10,6 +10,9 @@ import { ApiError } from "./api";
  * - Signup, per IP:      5 attempts  /  1 hour.
  * - Writes (cart, wishlist, orders), per user: 60 requests / 1 minute.
  * - Writes (cart, wishlist, orders), per IP:  120 requests / 1 minute.
+ * - Forgot password, per email: 5 requests / 15 minutes.
+ * - Forgot password, per IP:   10 requests / 15 minutes.
+ * - Reset password,  per IP:   10 requests / 15 minutes.
  *
  * Over the limit returns HTTP 429 with `{ error }` and a `Retry-After`
  * header (seconds).
@@ -20,6 +23,9 @@ export const RATE_LIMITS = {
   signupIp: { limit: 5, windowSeconds: 60 * 60 },
   writeUser: { limit: 60, windowSeconds: 60 },
   writeIp: { limit: 120, windowSeconds: 60 },
+  passwordResetEmail: { limit: 5, windowSeconds: 15 * 60 },
+  passwordResetIp: { limit: 10, windowSeconds: 15 * 60 },
+  passwordResetConfirmIp: { limit: 10, windowSeconds: 15 * 60 },
 } as const;
 
 export interface RateLimitRule {

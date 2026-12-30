@@ -482,7 +482,21 @@ export function SiteFooter() {
               <li>Prices in Indian rupees (INR).</li>
               <li>Free shipping on orders over ₹999.</li>
               <li>10% off toys when your bag reaches ₹1,500.</li>
-              <li>Demo store: no real orders or payments.</li>
+              <li>Cash on Delivery only. UPI and Card are coming soon.</li>
+            </ul>
+            <ul className="mt-4 space-y-2 text-sm text-paper/65">
+              {[
+                { href: "/privacy", label: "Privacy policy" },
+                { href: "/terms", label: "Terms of use" },
+                { href: "/refund-policy", label: "Refund and return policy" },
+                { href: "/shipping", label: "Shipping policy" },
+              ].map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className="footer-link font-medium">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
         </div>
