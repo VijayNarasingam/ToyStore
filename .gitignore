@@ -21,3 +21,4 @@ npm-debug.log*
 !.env.example
 
 # screenshots are committed with the app
+.vercel

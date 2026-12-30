@@ -294,6 +294,31 @@ export default function CheckoutClient() {
     );
   }
 
+  if (user.role === "owner") {
+    return (
+      <main id="main-content" className="bg-paper py-16 md:py-24">
+        <div className="wrap">
+          <div className="mx-auto flex max-w-xl flex-col items-center rounded-[28px] border-2 border-ink bg-sun/35 px-6 py-14 text-center shadow-[4px_4px_0_var(--ink)]">
+            <div className="grid h-24 w-24 place-items-center rounded-[30px] border-2 border-ink bg-cream">
+              <ShieldCheck size={44} aria-hidden="true" />
+            </div>
+            <p className="eyebrow mt-6 text-ink/55">Not available for this account</p>
+            <h1 className="mt-2 font-display text-[2rem] font-extrabold leading-none tracking-[-0.04em]">
+              Owner accounts cannot place orders.
+            </h1>
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink/70">
+              Only customer accounts can buy toys on ToyBox.
+            </p>
+            <Link href="/#shop" className="btn btn-primary mt-7">
+              Browse toys
+              <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
   if (lines.length === 0) {
     return (
       <main id="main-content" className="bg-paper py-16 md:py-24">

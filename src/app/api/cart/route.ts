@@ -25,6 +25,9 @@ export async function PUT(request: Request) {
   try {
     // The owner comes from the session cookie. Any user id in the body is ignored.
     const user = await requireUser(request);
+    if (user.role === "owner") {
+      throw new ApiError(403, "Owner accounts cannot add items to the cart.");
+    }
     await writeLimits(user.id, request);
 
     const body = await readJson(request);
@@ -43,6 +46,9 @@ export async function PUT(request: Request) {
 export async function DELETE(request: Request) {
   try {
     const user = await requireUser(request);
+    if (user.role === "owner") {
+      throw new ApiError(403, "Owner accounts cannot clear the cart.");
+    }
     await writeLimits(user.id, request);
     await clearCart(user.id);
     return Response.json({ items: [] });

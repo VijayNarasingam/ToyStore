@@ -22,6 +22,9 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const user = await requireUser(request);
+    if (user.role === "owner") {
+      throw new ApiError(403, "Owner accounts cannot place orders.");
+    }
     await enforceRateLimits([
       { key: rateLimitKey("write:user", user.id), ...RATE_LIMITS.writeUser },
       { key: rateLimitKey("write:ip", clientIp(request)), ...RATE_LIMITS.writeIp },

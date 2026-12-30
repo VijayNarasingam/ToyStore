@@ -322,6 +322,11 @@ export default function StoreProvider({
 
   const addProduct = useCallback(
     (product: Product, quantity = 1) => {
+      if (user?.role === "owner") {
+        notify("Owner accounts cannot place orders.");
+        return;
+      }
+
       const inBag = cart.find((line) => line.productId === product.id)?.quantity ?? 0;
       const limit = getMaxQuantity(product.stock);
 
